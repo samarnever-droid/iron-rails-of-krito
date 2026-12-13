@@ -1,27 +1,50 @@
 @import "tailwindcss";
 
 :root {
-  /* Canonical Harmonized Dark-Industrial Palette (manifest.json) */
-  --bg-obsidian: #0e1115;
-  --panel-surface: #161b21;
+  /* Core Patina & Ink-Wash Surfaces */
+  --bg-obsidian: #0b0d10;
+  --ink-wash-deep: rgba(7, 9, 12, 0.94);
+  --ink-wash-mid: rgba(11, 13, 16, 0.68);
+  --ink-wash-clear: rgba(11, 13, 16, 0);
+  --iron-dark: #14181e;
+  --iron-mid: #1d2228;
+  --gunmetal-edge: #353c45;
+  --panel-surface: #14181e;
   --panel-surface-alpha: rgba(18, 22, 28, 0.88);
   --panel-surface-deep: rgba(10, 13, 17, 0.94);
-  --panel-border: #3b444e;
-  --panel-accent-brass: #b38a4c;
-  --panel-accent-brass-dim: rgba(179, 138, 76, 0.36);
+  --panel-border: #353c45;
+  --panel-accent-brass: #c79a54;
+  --panel-accent-brass-dim: rgba(199, 154, 84, 0.34);
 
+  /* Hammered Antique Brass & Lantern Hierarchy */
+  --brass-highlight: #e3c27a;
+  --brass-base: #c79a54;
+  --brass-tarnished: #8a6936;
+  --brass-dim: rgba(199, 154, 84, 0.34);
+  --brass-glow: rgba(232, 155, 60, 0.42);
+
+  /* Typography */
   --text-primary: #ede2d0;
-  --text-secondary: #b3a797;
-  --text-muted: #777b80;
+  --text-parchment: #ede2d0;
+  --text-secondary: #bfb2a0;
+  --text-aged: #bfb2a0;
+  --text-muted: #7c8086;
 
+  /* Semantic Game Signals */
   --accent-amber: #e89b3c;
   --accent-amber-glow: #ffb85c;
+  --accent-copper: #c84d24;
   --accent-ember: #d94e28;
-  --accent-crimson: #a82a24;
+  --accent-crimson: #8e2420;
+  --accent-crimson-wax: #8e2420;
+  --accent-danger: #b83324;
   --accent-steel: #4e6b80;
   --accent-gas: #6d9bb5;
+  --accent-steam-cyan: #6d9bb5;
+  --accent-steam-bright: #9fd0e6;
   --accent-blade: #c8d1d8;
-  --accent-gold: #e3a84b;
+  --accent-blade-steel: #c8d1d8;
+  --accent-gold: #e3c27a;
   --shadow-deep: #07090c;
 }
 
@@ -41,7 +64,7 @@
     overflow: hidden;
     font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     background-color: var(--bg-obsidian);
-    color: var(--text-primary);
+    color: var(--text-parchment);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -49,14 +72,18 @@
   button:focus-visible,
   input:focus-visible,
   [role="button"]:focus-visible {
-    outline: 2px solid var(--accent-amber);
+    outline: 2px solid var(--brass-highlight);
     outline-offset: 2px;
   }
 }
 
 .font-display {
   font-family: 'Cinzel', Georgia, serif;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
+}
+
+.font-serif-dialogue {
+  font-family: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
 }
 
 .font-mono-num {
@@ -70,7 +97,7 @@
 
 /* Crisp readability shadows over bright cannon flashes & dusk highlights */
 .hud-text-shadow {
-  text-shadow: 0 2px 6px rgba(7, 9, 12, 0.92), 0 0 2px rgba(7, 9, 12, 0.98);
+  text-shadow: 0 2px 6px rgba(7, 9, 12, 0.94), 0 0 2px rgba(7, 9, 12, 0.98);
 }
 
 .hud-stroke {
@@ -87,49 +114,286 @@
   padding-left: max(0.75rem, env(safe-area-inset-left));
 }
 
-/* Riveted Industrial Iron & Brass Panel Surfaces (never animating backdrop-filter) */
-.iron-panel {
-  background: linear-gradient(180deg, rgba(24, 30, 38, 0.94) 0%, rgba(14, 17, 21, 0.95) 100%);
-  border: 1px solid rgba(179, 138, 76, 0.38);
+/* ── AAA FORGED-BRASS & INK-WASH PRIMITIVES ── */
+
+/* 1. Chamfered Dossier Plate (Menus, Modals, War-Table Cards) */
+.dossier-plate {
+  position: relative;
+  background:
+    radial-gradient(circle at 12% 0%, rgba(199, 154, 84, 0.09) 0%, transparent 48%),
+    linear-gradient(180deg, rgba(29, 34, 40, 0.95) 0%, rgba(14, 17, 21, 0.98) 100%);
+  border: 1px solid rgba(199, 154, 84, 0.44);
+  clip-path: polygon(
+    12px 0, calc(100% - 12px) 0,
+    100% 12px, 100% calc(100% - 12px),
+    calc(100% - 12px) 100%, 12px 100%,
+    0 calc(100% - 12px), 0 12px
+  );
   box-shadow:
-    inset 0 1px 0 rgba(237, 226, 208, 0.07),
-    inset 0 -1px 0 rgba(7, 9, 12, 0.8),
-    0 12px 34px rgba(7, 9, 12, 0.72);
+    inset 0 1px 0 rgba(227, 194, 122, 0.16),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.85),
+    0 18px 42px rgba(4, 5, 7, 0.8);
 }
 
-.iron-plate {
-  background: linear-gradient(180deg, rgba(22, 27, 33, 0.9) 0%, rgba(14, 17, 21, 0.9) 100%);
-  border: 1px solid rgba(59, 68, 78, 0.82);
+.dossier-card {
+  position: relative;
+  background:
+    radial-gradient(circle at 18% 0%, rgba(199, 154, 84, 0.07) 0%, transparent 55%),
+    linear-gradient(180deg, rgba(26, 31, 38, 0.94) 0%, rgba(13, 16, 20, 0.97) 100%);
+  border: 1px solid rgba(199, 154, 84, 0.34);
+  clip-path: polygon(
+    9px 0, calc(100% - 9px) 0,
+    100% 9px, 100% calc(100% - 9px),
+    calc(100% - 9px) 100%, 9px 100%,
+    0 calc(100% - 9px), 0 9px
+  );
   box-shadow:
-    inset 0 1px 0 rgba(200, 209, 216, 0.06),
-    0 4px 14px rgba(7, 9, 12, 0.65);
+    inset 0 1px 0 rgba(227, 194, 122, 0.12),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.82),
+    0 10px 26px rgba(4, 5, 7, 0.72);
+}
+
+/* 2. Notched Octagonal Portrait Frame (DialogueOverlay & Codex) */
+.portrait-octagon {
+  clip-path: polygon(
+    18% 0%, 82% 0%,
+    100% 18%, 100% 82%,
+    82% 100%, 18% 100%,
+    0% 82%, 0% 18%
+  );
+}
+
+/* 3. Open Ink-Wash Lower-Third Scrim (ZERO box edges!) */
+.dialogue-inkwash {
+  background: linear-gradient(
+    to top,
+    rgba(7, 9, 12, 0.95) 0%,
+    rgba(10, 13, 17, 0.84) 38%,
+    rgba(11, 13, 16, 0.48) 70%,
+    rgba(11, 13, 16, 0) 100%
+  );
+}
+
+/* 4. Whisper-Thin Top-Left & Top-Right Objective/Score Scrims (NO opaque rectangles!) */
+.objective-inkwash {
+  background: radial-gradient(
+    ellipse 96% 90% at 0% 0%,
+    rgba(7, 9, 12, 0.74) 0%,
+    rgba(11, 13, 16, 0.38) 58%,
+    rgba(11, 13, 16, 0) 100%
+  );
+}
+
+.topright-inkwash {
+  background: radial-gradient(
+    ellipse 96% 90% at 100% 0%,
+    rgba(7, 9, 12, 0.7) 0%,
+    rgba(11, 13, 16, 0.32) 58%,
+    rgba(11, 13, 16, 0) 100%
+  );
+}
+
+/* 5. Hammered-Brass Tapering Rules */
+.brass-rule-left {
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    rgba(227, 194, 122, 0.95) 0%,
+    rgba(199, 154, 84, 0.65) 48%,
+    rgba(199, 154, 84, 0) 100%
+  );
+}
+
+.brass-rule-right {
+  height: 1px;
+  background: linear-gradient(
+    270deg,
+    rgba(227, 194, 122, 0.95) 0%,
+    rgba(199, 154, 84, 0.65) 48%,
+    rgba(199, 154, 84, 0) 100%
+  );
 }
 
 .brass-hairline {
   background: linear-gradient(
     90deg,
-    rgba(179, 138, 76, 0) 0%,
-    rgba(179, 138, 76, 0.7) 25%,
-    rgba(232, 155, 60, 0.85) 50%,
-    rgba(179, 138, 76, 0.7) 75%,
-    rgba(179, 138, 76, 0) 100%
+    rgba(199, 154, 84, 0) 0%,
+    rgba(199, 154, 84, 0.72) 25%,
+    rgba(227, 194, 122, 0.92) 50%,
+    rgba(199, 154, 84, 0.72) 75%,
+    rgba(199, 154, 84, 0) 100%
   );
 }
 
-/* Industrial Forged Buttons (sharp angled aesthetic — zero pill buttons) */
+/* 6. Forged-Copper Primary CTA (Launch / Begin Story) */
+.forged-cta {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  clip-path: polygon(
+    10px 0, calc(100% - 10px) 0,
+    100% 10px, 100% calc(100% - 10px),
+    calc(100% - 10px) 100%, 10px 100%,
+    0 calc(100% - 10px), 0 10px
+  );
+  background: linear-gradient(180deg, #d86733 0%, #a93f1c 58%, #7f2b12 100%);
+  border: 1px solid #e3c27a;
+  color: #fdf6ea;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 228, 178, 0.48),
+    inset 0 -2px 4px rgba(20, 8, 4, 0.72),
+    0 0 22px rgba(217, 78, 40, 0.32);
+  transition: transform 140ms ease, filter 140ms ease, box-shadow 140ms ease;
+  cursor: pointer;
+}
+
+.forged-cta:hover:not(:disabled) {
+  filter: brightness(1.09);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 238, 198, 0.65),
+    0 0 28px rgba(232, 155, 60, 0.48);
+}
+
+.forged-cta:active:not(:disabled) {
+  transform: translateY(1px);
+  filter: brightness(0.95);
+}
+
+.forged-cta:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Notched Ghost Brass Secondary Button */
+.forged-ghost-brass {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  clip-path: polygon(
+    7px 0, calc(100% - 7px) 0,
+    100% 7px, 100% calc(100% - 7px),
+    calc(100% - 7px) 100%, 7px 100%,
+    0 calc(100% - 7px), 0 7px
+  );
+  background: linear-gradient(180deg, rgba(35, 40, 48, 0.92) 0%, rgba(16, 19, 24, 0.96) 100%);
+  border: 1px solid rgba(199, 154, 84, 0.52);
+  color: var(--text-parchment);
+  box-shadow:
+    inset 0 1px 0 rgba(227, 194, 122, 0.16),
+    0 3px 10px rgba(4, 5, 7, 0.65);
+  transition: border-color 140ms ease, background 140ms ease, color 140ms ease, transform 100ms ease;
+  cursor: pointer;
+}
+
+.forged-ghost-brass:hover:not(:disabled) {
+  border-color: #e3c27a;
+  background: linear-gradient(180deg, rgba(54, 44, 30, 0.95) 0%, rgba(22, 20, 17, 0.97) 100%);
+  color: #fff3d6;
+}
+
+.forged-ghost-brass:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.forged-ghost-brass:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+/* 7. Diegetic Brass Keycap Glyph */
+.keycap-brass,
+.key-cap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.5rem;
+  height: 1.38rem;
+  padding: 0 0.42rem;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  color: var(--text-parchment);
+  background: linear-gradient(180deg, rgba(38, 44, 52, 0.96), rgba(15, 18, 23, 0.98));
+  border: 1px solid rgba(199, 154, 84, 0.62);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 2px 0 rgba(7, 9, 12, 0.92);
+  clip-path: polygon(
+    4px 0, calc(100% - 4px) 0,
+    100% 4px, 100% calc(100% - 4px),
+    calc(100% - 4px) 100%, 4px 100%,
+    0 calc(100% - 4px), 0 4px
+  );
+}
+
+/* 8. Engraved Topographical War-Table Backdrop */
+.war-table-bg {
+  background-color: rgba(8, 10, 13, 0.92);
+  background-image:
+    radial-gradient(ellipse 78% 68% at 50% 42%, rgba(56, 46, 32, 0.22) 0%, rgba(11, 13, 16, 0.85) 72%),
+    repeating-linear-gradient(
+      0deg,
+      rgba(199, 154, 84, 0.03) 0px,
+      rgba(199, 154, 84, 0.03) 1px,
+      transparent 1px,
+      transparent 48px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      rgba(199, 154, 84, 0.03) 0px,
+      rgba(199, 154, 84, 0.03) 1px,
+      transparent 1px,
+      transparent 48px
+    );
+}
+
+/* 9. Angled Snap-Blade Rack Geometry */
+.snap-blade-clip {
+  clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%);
+}
+
+/* Upgraded Legacy / Compatibility Classes (all notched & brass-patinated) */
+.iron-panel {
+  background:
+    radial-gradient(circle at 14% 0%, rgba(199, 154, 84, 0.08) 0%, transparent 48%),
+    linear-gradient(180deg, rgba(26, 31, 38, 0.94) 0%, rgba(13, 16, 20, 0.97) 100%);
+  border: 1px solid rgba(199, 154, 84, 0.42);
+  box-shadow:
+    inset 0 1px 0 rgba(227, 194, 122, 0.14),
+    inset 0 -1px 0 rgba(7, 9, 12, 0.85),
+    0 14px 36px rgba(4, 5, 7, 0.78);
+}
+
+.iron-plate {
+  background: linear-gradient(180deg, rgba(24, 29, 35, 0.9) 0%, rgba(13, 16, 20, 0.94) 100%);
+  border: 1px solid rgba(199, 154, 84, 0.34);
+  box-shadow:
+    inset 0 1px 0 rgba(227, 194, 122, 0.09),
+    0 6px 16px rgba(4, 5, 7, 0.68);
+}
+
 .forged-btn {
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  border-radius: 2px;
-  border: 1px solid rgba(59, 68, 78, 0.95);
-  background: linear-gradient(180deg, #212832 0%, #151a20 100%);
-  color: var(--text-primary);
+  clip-path: polygon(
+    6px 0, calc(100% - 6px) 0,
+    100% 6px, 100% calc(100% - 6px),
+    calc(100% - 6px) 100%, 6px 100%,
+    0 calc(100% - 6px), 0 6px
+  );
+  border: 1px solid rgba(199, 154, 84, 0.42);
+  background: linear-gradient(180deg, #212730 0%, #14181e 100%);
+  color: var(--text-parchment);
   box-shadow:
-    inset 0 1px 0 rgba(237, 226, 208, 0.09),
-    0 2px 8px rgba(7, 9, 12, 0.6);
+    inset 0 1px 0 rgba(227, 194, 122, 0.12),
+    0 2px 8px rgba(7, 9, 12, 0.65);
   transition:
     background-color 140ms ease,
     border-color 140ms ease,
@@ -140,16 +404,15 @@
 }
 
 .forged-btn:hover:not(:disabled) {
-  border-color: rgba(179, 138, 76, 0.8);
-  background: linear-gradient(180deg, #2b3340 0%, #1a2028 100%);
+  border-color: #e3c27a;
+  background: linear-gradient(180deg, #2e2922 0%, #191714 100%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 184, 92, 0.16),
-    0 4px 14px rgba(7, 9, 12, 0.75);
+    inset 0 1px 0 rgba(255, 198, 112, 0.2),
+    0 4px 14px rgba(7, 9, 12, 0.78);
 }
 
 .forged-btn:active:not(:disabled) {
   transform: translateY(1px);
-  background: linear-gradient(180deg, #161b21 0%, #11151a 100%);
 }
 
 .forged-btn:disabled {
@@ -163,13 +426,18 @@
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  border-radius: 2px;
-  border: 1px solid #e89b3c;
-  background: linear-gradient(180deg, #b85224 0%, #8a3216 55%, #692211 100%);
+  clip-path: polygon(
+    9px 0, calc(100% - 9px) 0,
+    100% 9px, 100% calc(100% - 9px),
+    calc(100% - 9px) 100%, 9px 100%,
+    0 calc(100% - 9px), 0 9px
+  );
+  border: 1px solid #e3c27a;
+  background: linear-gradient(180deg, #d86733 0%, #a93f1c 58%, #7f2b12 100%);
   color: #fdf6ea;
   box-shadow:
-    inset 0 1px 0 rgba(255, 212, 148, 0.38),
-    inset 0 -1px 0 rgba(7, 9, 12, 0.65),
+    inset 0 1px 0 rgba(255, 228, 178, 0.44),
+    inset 0 -2px 3px rgba(7, 9, 12, 0.68),
     0 4px 18px rgba(217, 78, 40, 0.34),
     0 2px 8px rgba(7, 9, 12, 0.8);
   transition:
@@ -182,10 +450,10 @@
 
 .forged-btn-primary:hover:not(:disabled) {
   border-color: #ffb85c;
-  filter: brightness(1.1);
+  filter: brightness(1.09);
   box-shadow:
-    inset 0 1px 0 rgba(255, 224, 175, 0.5),
-    0 6px 24px rgba(232, 155, 60, 0.4),
+    inset 0 1px 0 rgba(255, 232, 185, 0.58),
+    0 6px 24px rgba(232, 155, 60, 0.42),
     0 2px 10px rgba(7, 9, 12, 0.85);
 }
 
@@ -205,12 +473,17 @@
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  border-radius: 2px;
-  border: 1px solid rgba(179, 138, 76, 0.72);
-  background: linear-gradient(180deg, rgba(46, 38, 27, 0.94) 0%, rgba(24, 21, 18, 0.95) 100%);
+  clip-path: polygon(
+    7px 0, calc(100% - 7px) 0,
+    100% 7px, 100% calc(100% - 7px),
+    calc(100% - 7px) 100%, 7px 100%,
+    0 calc(100% - 7px), 0 7px
+  );
+  border: 1px solid rgba(199, 154, 84, 0.72);
+  background: linear-gradient(180deg, rgba(48, 39, 27, 0.95) 0%, rgba(22, 19, 16, 0.96) 100%);
   color: #f3e6cf;
   box-shadow:
-    inset 0 1px 0 rgba(232, 155, 60, 0.18),
+    inset 0 1px 0 rgba(227, 194, 122, 0.2),
     0 3px 12px rgba(7, 9, 12, 0.65);
   transition:
     border-color 140ms ease,
@@ -220,33 +493,12 @@
 }
 
 .forged-btn-brass:hover:not(:disabled) {
-  border-color: #e89b3c;
-  background: linear-gradient(180deg, rgba(64, 50, 32, 0.96) 0%, rgba(30, 26, 20, 0.96) 100%);
+  border-color: #e3c27a;
+  background: linear-gradient(180deg, rgba(66, 52, 33, 0.96) 0%, rgba(30, 26, 20, 0.97) 100%);
 }
 
 .forged-btn-brass:active:not(:disabled) {
   transform: translateY(1px);
-}
-
-/* Engraved mechanical keycap badge */
-.key-cap {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 1.5rem;
-  height: 1.45rem;
-  padding: 0 0.35rem;
-  border-radius: 2px;
-  border: 1px solid rgba(179, 138, 76, 0.55);
-  background: linear-gradient(180deg, #252c36 0%, #12161c 100%);
-  color: #f3e8d6;
-  font-size: 0.6875rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  line-height: 1;
-  box-shadow:
-    inset 0 1px 0 rgba(237, 226, 208, 0.14),
-    0 2px 0 rgba(7, 9, 12, 0.9);
 }
 
 /* Styled range inputs (brass thumb over gunmetal rail) */
@@ -254,9 +506,9 @@
   -webkit-appearance: none;
   appearance: none;
   height: 6px;
-  border-radius: 2px;
-  background: #252d37;
-  border: 1px solid #3b444e;
+  border-radius: 1px;
+  background: #212730;
+  border: 1px solid rgba(199, 154, 84, 0.4);
   outline: none;
 }
 
@@ -265,20 +517,20 @@
   appearance: none;
   width: 16px;
   height: 16px;
-  border-radius: 2px;
-  background: linear-gradient(180deg, #e89b3c 0%, #b38a4c 100%);
-  border: 1px solid #0e1115;
-  box-shadow: 0 0 6px rgba(232, 155, 60, 0.45);
+  border-radius: 1px;
+  background: linear-gradient(180deg, #e3c27a 0%, #8a6936 100%);
+  border: 1px solid #0b0d10;
+  box-shadow: 0 0 6px rgba(232, 155, 60, 0.48);
   cursor: pointer;
 }
 
 .iron-slider::-moz-range-thumb {
   width: 16px;
   height: 16px;
-  border-radius: 2px;
-  background: linear-gradient(180deg, #e89b3c 0%, #b38a4c 100%);
-  border: 1px solid #0e1115;
-  box-shadow: 0 0 6px rgba(232, 155, 60, 0.45);
+  border-radius: 1px;
+  background: linear-gradient(180deg, #e3c27a 0%, #8a6936 100%);
+  border: 1px solid #0b0d10;
+  box-shadow: 0 0 6px rgba(232, 155, 60, 0.48);
   cursor: pointer;
 }
 
@@ -288,16 +540,16 @@
 }
 
 .iron-scroll::-webkit-scrollbar-track {
-  background: #0e1115;
+  background: #0b0d10;
 }
 
 .iron-scroll::-webkit-scrollbar-thumb {
-  background: #3b444e;
-  border-radius: 2px;
+  background: #353c45;
+  border-radius: 1px;
 }
 
 .iron-scroll::-webkit-scrollbar-thumb:hover {
-  background: #b38a4c;
+  background: #c79a54;
 }
 
 /* Keyframes */
@@ -366,11 +618,11 @@
   0%,
   100% {
     transform: scale(1);
-    box-shadow: 0 0 0 0 rgba(217, 78, 40, 0.55);
+    filter: drop-shadow(0 0 8px rgba(217, 78, 40, 0.45));
   }
   50% {
-    transform: scale(1.045);
-    box-shadow: 0 0 24px 6px rgba(217, 78, 40, 0.35);
+    transform: scale(1.04);
+    filter: drop-shadow(0 0 18px rgba(255, 184, 92, 0.55));
   }
 }
 

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import type { DialogueDisplayState } from '../game/types';
 import { getPortraitUrl, SPEAKER_VISUAL_META } from '../ui/theme';
+import { OctagonPortraitFrame } from './Emblems';
 
 export interface DialogueOverlayProps {
   dialogue: DialogueDisplayState | null;
@@ -112,25 +113,25 @@ export function DialogueOverlay({
       data-testid="dialogue-overlay"
       className="fixed inset-0 z-25 pointer-events-none select-none flex flex-col justify-between overflow-hidden"
     >
-      {/* Top Cinematic Letterbox Bar */}
+      {/* Top Cinematic Letterbox Bar (sleek whisper-thin obsidian fade) */}
       <div
         aria-hidden="true"
-        className={`w-full bg-[#07090C] border-b border-[#B38A4C]/28 transition-all duration-300 flex items-center justify-end px-4 sm:px-7 ${
-          dialogue.letterbox ? 'h-[6.5vh] min-h-[36px] max-h-[54px] opacity-100' : 'h-0 opacity-0 border-b-0'
+        className={`w-full bg-[#07090C]/94 border-b border-[#C79A54]/22 transition-all duration-300 ${
+          dialogue.letterbox ? 'h-[5.5vh] min-h-[32px] max-h-[48px] opacity-100' : 'h-0 opacity-0 border-b-0'
         }`}
       />
 
-      {/* Top-right Skip Scene & Line Index Bar */}
+      {/* Top-right Skip Scene & Line Index (borderless etched typography, zero clunky boxes) */}
       <div
-        className="fixed right-3 sm:right-6 z-30 flex items-center gap-2 pointer-events-auto"
+        className="fixed right-4 sm:right-8 z-30 flex items-center gap-3.5 pointer-events-auto topright-inkwash px-2 py-1"
         style={{
           top: dialogue.letterbox
-            ? 'max(0.5rem, min(1.25vh, 10px))'
+            ? 'max(0.45rem, min(1.1vh, 9px))'
             : 'max(0.75rem, env(safe-area-inset-top))',
         }}
       >
         {lineNumberText && (
-          <span className="hidden sm:inline-block px-2 py-1 text-[11px] font-mono-num text-[#B3A797] bg-[#161B21]/85 border border-[#3B444E]/75 rounded-[2px]">
+          <span className="hidden sm:inline-block text-[11px] font-mono-num tracking-[0.12em] text-[#BFB2A0] hud-text-shadow">
             {lineNumberText}
           </span>
         )}
@@ -142,149 +143,113 @@ export function DialogueOverlay({
               e.stopPropagation();
               onSkipScene();
             }}
-            className="forged-btn px-3 py-1.5 text-[11px] font-semibold tracking-[0.12em] uppercase text-[#B3A797] hover:text-[#EDE2D0]"
+            className="group inline-flex items-center gap-1.5 py-1 px-1.5 bg-transparent border-0 border-b border-[#C79A54]/35 hover:border-[#E3C27A] font-display text-[11px] font-semibold tracking-[0.16em] uppercase text-[#BFB2A0] hover:text-[#EDE2D0] cursor-pointer transition-colors hud-text-shadow"
           >
-            Skip Scene
+            <span className="text-[#C79A54] text-[9px]" aria-hidden="true">◆</span>
+            <span>Skip Scene</span>
           </button>
         )}
       </div>
 
-      {/* Bottom Dialogue Rail */}
+      {/* Borderless Smoky Ink-Wash Lower-Third (matches ui_concept_dialogue_qte.png) */}
       <div
-        className="relative z-20 w-full px-3 sm:px-6 flex flex-col items-center pointer-events-none"
+        role="button"
+        tabIndex={0}
+        aria-label="Advance dialogue"
+        onClick={handleInteraction}
+        onKeyDown={(e) => {
+          if (e.code === 'Space' || e.code === 'Enter') {
+            e.preventDefault();
+            handleInteraction();
+          }
+        }}
+        className="mt-auto relative z-20 w-full dialogue-inkwash pointer-events-auto cursor-pointer pt-12 sm:pt-16 pb-4 sm:pb-6 px-4 sm:px-10"
         style={{
-          marginBottom: dialogue.letterbox
-            ? 'max(0.6rem, 1.4vh)'
-            : 'max(1rem, env(safe-area-inset-bottom))',
+          paddingBottom: dialogue.letterbox
+            ? 'max(0.85rem, 1.8vh)'
+            : 'max(1.25rem, env(safe-area-inset-bottom))',
         }}
       >
-        <div
-          role="button"
-          tabIndex={0}
-          aria-label="Advance dialogue"
-          onClick={handleInteraction}
-          onKeyDown={(e) => {
-            if (e.code === 'Space' || e.code === 'Enter') {
-              e.preventDefault();
-              handleInteraction();
-            }
-          }}
-          className="pointer-events-auto w-full max-w-[860px] iron-panel rounded-[2px] cursor-pointer transition-colors hover:border-[#E89B3C]/60"
-          style={{
-            borderColor: `${meta.accent}66`,
-            boxShadow: `0 16px 42px rgba(7, 9, 12, 0.86), 0 0 24px ${meta.rimGlow}`,
-          }}
-        >
-          {/* Top thin character-accent brass edge */}
-          <div
-            className="h-[2px] w-full"
-            style={{
-              background: `linear-gradient(90deg, ${meta.accent} 0%, rgba(179,138,76,0.4) 60%, rgba(14,17,21,0) 100%)`,
-            }}
-          />
+        <div className="max-w-5xl mx-auto flex items-end gap-4 sm:gap-7">
+          {/* Ornate Octagonal Riveted Brass Portrait Medallion */}
+          {portraitUrl && (
+            <div key={shakeKey} className="-mt-6 sm:-mt-8">
+              <OctagonPortraitFrame
+                src={portraitUrl}
+                alt={speakerName}
+                accentColor={meta.accent}
+                rimGlow={meta.rimGlow}
+                sizeClass="w-[86px] h-[100px] sm:w-[126px] sm:h-[146px]"
+                shakeClass={shakeKey > 0 ? 'animate-portrait-shake' : ''}
+              />
+            </div>
+          )}
 
-          <div className="p-3 sm:p-4 flex items-start gap-3 sm:gap-4">
-            {/* Painterly Character Portrait Frame */}
-            {portraitUrl && (
-              <div
-                key={shakeKey}
-                className={`relative shrink-0 w-[72px] h-[72px] sm:w-[104px] sm:h-[104px] rounded-[2px] overflow-hidden bg-[#0E1115] ${
-                  shakeKey > 0 ? 'animate-portrait-shake' : ''
-                }`}
-                style={{
-                  border: `1.5px solid ${meta.accent}`,
-                  boxShadow: `0 0 18px ${meta.rimGlow}, inset 0 0 14px rgba(7, 9, 12, 0.72)`,
-                }}
+          {/* Engraved Speaker Plate + Tapering Gold Hairline + Literary Dialogue Copy */}
+          <div className="flex-1 min-w-0 flex flex-col justify-end pb-0.5">
+            {/* Speaker Nameplate */}
+            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+              <span
+                className="font-display text-base sm:text-[21px] font-bold uppercase tracking-[0.11em] hud-text-shadow"
+                style={{ color: meta.accent }}
               >
-                <img
-                  src={portraitUrl}
-                  alt={speakerName}
-                  className="w-full h-full object-cover object-top"
-                />
-                {/* Subtle forged brass corner ticks */}
+                {speakerName}
+              </span>
+              {speakerRole && (
+                <span className="text-[10.5px] sm:text-[11px] font-medium tracking-[0.16em] uppercase text-[#BFB2A0]/85 hud-text-shadow">
+                  {speakerRole}
+                </span>
+              )}
+            </div>
+
+            {/* Tapering Hammered-Gold Rule */}
+            <div className="mt-1.5 mb-2.5 w-full max-w-[680px] brass-rule-left" aria-hidden="true" />
+
+            {/* Open Dialogue Body Copy */}
+            <p
+              data-testid="dialogue-text"
+              className="font-serif-dialogue text-[17.5px] sm:text-[21px] font-medium leading-[1.46] text-[#EDE2D0] max-w-[64ch] min-h-[2.7em] sm:min-h-[2.95em] hud-text-shadow"
+            >
+              {visibleText}
+              {!isFullyRevealed && (
                 <span
                   aria-hidden="true"
-                  className="absolute top-0 left-0 w-2.5 h-2.5 border-t-2 border-l-2"
-                  style={{ borderColor: meta.accent }}
+                  className="inline-block w-[5px] h-[0.92em] ml-1 align-middle bg-[#E3C27A]/85"
                 />
+              )}
+            </p>
+
+            {/* Bottom-Right Floating Tapering Advance Prompt */}
+            <div className="mt-2 flex items-center justify-end gap-2.5 text-[11px] tracking-[0.16em] uppercase">
+              <span className="hidden sm:block w-16 brass-rule-right opacity-75" aria-hidden="true" />
+              {dialogue.canAdvance || !isFullyRevealed ? (
                 <span
-                  aria-hidden="true"
-                  className="absolute bottom-0 right-0 w-2.5 h-2.5 border-b-2 border-r-2"
-                  style={{ borderColor: meta.accent }}
-                />
-              </div>
-            )}
-
-            {/* Speaker Plate + Dialogue Copy */}
-            <div className="flex-1 min-w-0 flex flex-col justify-between min-h-[72px] sm:min-h-[104px]">
-              <div>
-                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                  <span
-                    className="font-display text-sm sm:text-base font-bold uppercase tracking-[0.09em] hud-text-shadow"
-                    style={{ color: meta.accent }}
-                  >
-                    {speakerName}
-                  </span>
-                  {speakerRole && (
-                    <span
-                      className="px-2 py-0.5 text-[10px] font-semibold tracking-[0.12em] uppercase rounded-[2px] border text-[#EDE2D0]/90"
-                      style={{
-                        backgroundColor: meta.plateTint,
-                        borderColor: `${meta.accent}48`,
-                      }}
-                    >
-                      {speakerRole}
-                    </span>
-                  )}
-                </div>
-
-                {/* Fixed minimum height prevents vertical jitter during typewriter reveal */}
-                <p
-                  data-testid="dialogue-text"
-                  className="mt-1.5 sm:mt-2 text-[13.5px] sm:text-[15.5px] leading-[1.52] text-[#EDE2D0] min-h-[2.8em] sm:min-h-[3.1em]"
+                  className={`inline-flex items-center gap-2 font-display font-semibold hud-text-shadow ${
+                    isFullyRevealed ? 'animate-low-warn' : ''
+                  }`}
                 >
-                  {visibleText}
-                  {!isFullyRevealed && (
-                    <span
-                      aria-hidden="true"
-                      className="inline-block w-[6px] h-[1em] ml-0.5 align-middle bg-[#E89B3C]/85"
-                    />
-                  )}
-                </p>
-              </div>
-
-              {/* Advance Indicator Footer */}
-              <div className="mt-2 flex items-center justify-end gap-2 text-[11px] text-[#B3A797]">
-                {dialogue.canAdvance || !isFullyRevealed ? (
-                  <span className="inline-flex items-center gap-1.5 tracking-[0.1em] uppercase font-semibold">
-                    <span className="key-cap text-[10px] px-1.5">SPACE</span>
-                    <span className="text-[#777B80]">/</span>
-                    <span className="text-[#E89B3C]">
-                      {isFullyRevealed ? 'CLICK TO CONTINUE' : 'CLICK TO REVEAL'}
-                    </span>
-                    <span
-                      aria-hidden="true"
-                      className={`text-[#FFB85C] ${isFullyRevealed ? 'animate-low-warn' : ''}`}
-                    >
-                      ▸
-                    </span>
+                  <span className="text-[#E3C27A] text-[10px]" aria-hidden="true">◆</span>
+                  <span className="keycap-brass text-[10px] px-1.5">SPACE</span>
+                  <span className="text-[#EDE2D0]/90">
+                    {isFullyRevealed ? 'CONTINUE' : 'REVEAL'}
                   </span>
-                ) : (
-                  <span className="text-[#777B80] tracking-[0.1em] uppercase">Hold...</span>
-                )}
-              </div>
+                  <span className="text-[#C79A54] text-[10px]" aria-hidden="true">◇</span>
+                </span>
+              ) : (
+                <span className="font-display text-[#7C8086] tracking-[0.18em]">HOLD…</span>
+              )}
             </div>
           </div>
         </div>
       </div>
 
-      {/* Bottom Cinematic Letterbox Bar */}
-      <div
-        aria-hidden="true"
-        className={`w-full bg-[#07090C] border-t border-[#B38A4C]/28 transition-all duration-300 ${
-          dialogue.letterbox ? 'h-[6vh] min-h-[30px] max-h-[48px] opacity-100' : 'h-0 opacity-0 border-t-0'
-        }`}
-      />
+      {/* Bottom Cinematic Letterbox Edge */}
+      {dialogue.letterbox && (
+        <div
+          aria-hidden="true"
+          className="w-full h-[2.4vh] min-h-[14px] max-h-[22px] bg-[#07090C]/96 border-t border-[#C79A54]/20"
+        />
+      )}
     </div>
   );
 }

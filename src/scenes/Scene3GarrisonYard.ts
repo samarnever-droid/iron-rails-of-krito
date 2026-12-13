@@ -91,6 +91,7 @@ export class Scene3GarrisonYard implements IRailScene {
 
   private rigRackVisual: THREE.Group | null = null;
   private weaponRackVisual: THREE.Group | null = null;
+  private proceduralWallGroup = new THREE.Group();
   private trainRootGroup = new THREE.Group();
   private trainTargetX = 36;
   private trainCurrentX = 64; // Rolls onto spur smoothly during Phase 4!
@@ -106,7 +107,9 @@ export class Scene3GarrisonYard implements IRailScene {
 
     this.opaqueGroup.name = 'Scene3_Opaque';
     this.vfxGroup.name = 'Scene3_Vfx';
+    this.proceduralWallGroup.name = 'Scene3_ProceduralWallsFallback';
     this.trainRootGroup.name = 'GarrisonRailwaySpurTrain';
+    this.opaqueGroup.add(this.proceduralWallGroup);
 
     this.buildArenaLayout();
   }
@@ -128,8 +131,11 @@ export class Scene3GarrisonYard implements IRailScene {
     }
 
     this.yardModel = yard;
-    yard.root.position.set(0, 0, -14);
+    // Rotate Math.PI so GateArchSouth & SouthernBreachWall (GLB +Z = 70) align directly with Southern Breach (-Z = -70)!
+    yard.root.position.set(0, 0, 0);
+    yard.root.rotation.y = Math.PI;
     this.opaqueGroup.add(yard.root);
+    this.proceduralWallGroup.visible = false;
     this.namedObjects.set('garrisonYard', yard.root);
 
     // Mount Armored Train on the fortified eastern/southern railway spur!
@@ -144,7 +150,7 @@ export class Scene3GarrisonYard implements IRailScene {
 
     // Canyon ruins frame the southern breach horizon beyond the gate
     this.ruinsBackdrop = ruins;
-    ruins.root.position.set(0, -0.4, -96);
+    ruins.root.position.set(0, -0.4, -108);
     ruins.root.scale.set(1.25, 1.35, 1.25);
     this.opaqueGroup.add(ruins.root);
 
@@ -272,7 +278,7 @@ export class Scene3GarrisonYard implements IRailScene {
       mesh.position.set(ws.x, ws.h * 0.5, ws.z);
       mesh.castShadow = true;
       mesh.receiveShadow = true;
-      this.opaqueGroup.add(mesh);
+      this.proceduralWallGroup.add(mesh);
       this.colliders.push(
         makeCenteredAABB(ws.x, 0, ws.z, ws.w, ws.h, ws.d, {
           isClimbable: true,

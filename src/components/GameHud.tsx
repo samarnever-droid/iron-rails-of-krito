@@ -33,126 +33,258 @@ export interface GameHudProps {
 }
 
 /**
- * Curved Brass-and-Steel Pressurized Gas Gauge (240° industrial pressure dial).
+ * Sculpted Antique-Brass Analog Gas Pressure Dial + Central Airspeed + Flanking L/R Hook Medallions
+ * Modeled directly on ui_concept_hud.png bottom-right hero gauge.
  */
-function GasPressureDial({
+function SculptedBrassPressureCluster({
   gasPct,
   ghostPct,
   gasValue,
   lowGas,
+  speedMs,
+  altitude,
+  wallStanding,
+  lethalSpeed,
+  leftHookActive,
+  rightHookActive,
 }: {
   gasPct: number;
   ghostPct: number;
   gasValue: number;
   lowGas: boolean;
+  speedMs: number;
+  altitude: number;
+  wallStanding: boolean;
+  lethalSpeed: boolean;
+  leftHookActive: boolean;
+  rightHookActive: boolean;
 }) {
-  const radius = 38;
-  const cx = 48;
-  const cy = 48;
-  const startAngle = 150; // bottom-left
-  const sweepAngle = 240; // clockwise to bottom-right
+  const cx = 74;
+  const cy = 74;
+  const radius = 50;
+  const startAngle = 142; // bottom-left
+  const sweepAngle = 256; // clockwise to bottom-right
 
   const polar = (deg: number, r = radius) => {
     const rad = (deg * Math.PI) / 180;
     return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
   };
 
-  const arcPath = (pct: number) => {
-    const clamped = clampPct(pct) / 100;
-    if (clamped <= 0.005) return '';
-    const endDeg = startAngle + sweepAngle * clamped;
-    const p1 = polar(startAngle);
-    const p2 = polar(endDeg);
-    const largeArc = sweepAngle * clamped > 180 ? 1 : 0;
-    return `M ${p1.x.toFixed(1)} ${p1.y.toFixed(1)} A ${radius} ${radius} 0 ${largeArc} 1 ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+  const arcPath = (startFrac: number, endFrac: number, r = radius) => {
+    const f1 = clamp01(startFrac);
+    const f2 = clamp01(endFrac);
+    if (f2 - f1 <= 0.004) return '';
+    const a1 = startAngle + sweepAngle * f1;
+    const a2 = startAngle + sweepAngle * f2;
+    const p1 = polar(a1, r);
+    const p2 = polar(a2, r);
+    const largeArc = a2 - a1 > 180 ? 1 : 0;
+    return `M ${p1.x.toFixed(1)} ${p1.y.toFixed(1)} A ${r} ${r} 0 ${largeArc} 1 ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
   };
 
-  const needleDeg = startAngle + (sweepAngle * clampPct(gasPct)) / 100;
-  const needleTip = polar(needleDeg, radius - 6);
-  const strokeColor = lowGas ? '#D94E28' : gasPct < 45 ? '#E89B3C' : '#6D9BB5';
+  const pct01 = clampPct(gasPct) / 100;
+  const ghost01 = clampPct(ghostPct) / 100;
+  const needleDeg = startAngle + sweepAngle * pct01;
+  const needleTip = polar(needleDeg, radius - 9);
+  const needleTail = polar(needleDeg + 180, 11);
 
   return (
-    <div className="relative w-[94px] h-[82px] shrink-0">
-      <svg viewBox="0 0 96 86" className="w-full h-full overflow-visible" aria-hidden="true">
-        {/* Outer riveted brass housing */}
-        <circle cx="48" cy="48" r="44" fill="#10141A" fillOpacity="0.92" stroke="#3B444E" strokeWidth="1.6" />
-        <circle cx="48" cy="48" r="41" fill="none" stroke="#B38A4C" strokeOpacity="0.4" strokeWidth="1" />
-
-        {/* Track */}
-        <path
-          d={arcPath(100)}
-          fill="none"
-          stroke="#222933"
-          strokeWidth="6.5"
-          strokeLinecap="butt"
-        />
-
-        {/* Ghost burn trail */}
-        {ghostPct > gasPct + 0.5 && (
-          <path
-            d={arcPath(ghostPct)}
-            fill="none"
-            stroke="#EDE2D0"
-            strokeOpacity="0.32"
-            strokeWidth="6.5"
-            strokeLinecap="butt"
-          />
-        )}
-
-        {/* Active gas fill */}
-        {gasPct > 0.5 && (
-          <path
-            d={arcPath(gasPct)}
-            fill="none"
-            stroke={strokeColor}
-            strokeWidth="6.5"
-            strokeLinecap="butt"
-          />
-        )}
-
-        {/* Tick graduations */}
-        {[0, 0.25, 0.5, 0.75, 1].map((t) => {
-          const deg = startAngle + sweepAngle * t;
-          const inner = polar(deg, radius - 9);
-          const outer = polar(deg, radius - 3);
-          return (
-            <line
-              key={t}
-              x1={inner.x}
-              y1={inner.y}
-              x2={outer.x}
-              y2={outer.y}
-              stroke="#B38A4C"
-              strokeWidth={t === 0 || t === 1 ? '1.6' : '1.1'}
-              strokeOpacity="0.7"
-            />
-          );
-        })}
-
-        {/* Pressure needle */}
-        <line
-          x1={cx}
-          y1={cy}
-          x2={needleTip.x}
-          y2={needleTip.y}
-          stroke={lowGas ? '#FFB85C' : '#EDE2D0'}
-          strokeWidth="1.8"
-          strokeLinecap="round"
-        />
-        <circle cx={cx} cy={cy} r="3.4" fill="#B38A4C" stroke="#0E1115" strokeWidth="1.2" />
-      </svg>
-
-      {/* Center Digital Bar Readout */}
-      <div className="absolute inset-x-0 bottom-[6px] flex flex-col items-center pointer-events-none">
-        <span
-          className={`font-mono-num text-[14px] font-bold leading-none hud-text-shadow ${
-            lowGas ? 'text-[#FFB85C] animate-low-warn' : 'text-[#EDE2D0]'
+    <div className="relative flex items-end select-none">
+      {/* Left Grapple Hook Medallion [Q] */}
+      <div
+        className={`relative z-10 -mr-4 mb-1.5 flex flex-col items-center transition-transform ${
+          leftHookActive ? 'scale-105' : ''
+        }`}
+      >
+        <div
+          className={`w-11 h-11 rounded-full flex items-center justify-center border-2 transition-all ${
+            leftHookActive
+              ? 'bg-[#2B2013] border-[#FFB85C] shadow-[0_0_16px_rgba(255,184,92,0.58)]'
+              : 'bg-[#14181E]/95 border-[#C79A54]/70 shadow-[0_4px_12px_rgba(4,5,7,0.85)]'
           }`}
         >
-          {Math.round(gasValue)}
+          <GrappleHookIcon active={leftHookActive} className="w-5 h-5" />
+        </div>
+        <span
+          className={`-mt-2 px-1.5 py-[1px] font-mono-num text-[9px] font-bold tracking-wider border rounded-[1px] ${
+            leftHookActive
+              ? 'bg-[#382512] border-[#FFB85C] text-[#FFF3D6]'
+              : 'bg-[#11151B] border-[#C79A54]/60 text-[#EDE2D0]'
+          }`}
+        >
+          L·Q
         </span>
-        <span className="text-[8.5px] font-bold tracking-[0.14em] uppercase text-[#6D9BB5] mt-0.5">
-          {lowGas ? 'LOW GAS' : 'GAS BAR'}
+      </div>
+
+      {/* Main Antique-Brass Analog Pressure Dial */}
+      <div
+        data-testid="hud-gas-gauge"
+        className="relative w-[134px] h-[134px] sm:w-[148px] sm:h-[148px] shrink-0"
+        style={{ filter: 'drop-shadow(0 10px 24px rgba(4, 5, 7, 0.88))' }}
+      >
+        <svg viewBox="0 0 148 148" className="w-full h-full overflow-visible" aria-hidden="true">
+          <defs>
+            <linearGradient id="brassBezel" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#E3C27A" />
+              <stop offset="48%" stopColor="#C79A54" />
+              <stop offset="100%" stopColor="#6D5028" />
+            </linearGradient>
+            <radialGradient id="dialFace" cx="50%" cy="46%" r="54%">
+              <stop offset="0%" stopColor="#1D2228" />
+              <stop offset="72%" stopColor="#10141A" />
+              <stop offset="100%" stopColor="#090B0E" />
+            </radialGradient>
+            <linearGradient id="steamArcGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="#B83324" />
+              <stop offset="35%" stopColor="#E89B3C" />
+              <stop offset="70%" stopColor="#6D9BB5" />
+              <stop offset="100%" stopColor="#9FD0E6" />
+            </linearGradient>
+          </defs>
+
+          {/* Upper-right Steam Vent Pipe Shoulder Detail */}
+          <path
+            d="M114 34 L126 22 L133 29 L121 41 Z"
+            fill="#8A6936"
+            stroke="#0B0D10"
+            strokeWidth="1.4"
+          />
+          <circle cx="131" cy="24" r="3.5" fill="#C79A54" stroke="#0B0D10" strokeWidth="1.2" />
+
+          {/* Outer Tarnished Brass Housing Ring */}
+          <circle cx={cx} cy={cy} r="64" fill="url(#dialFace)" stroke="url(#brassBezel)" strokeWidth="5.2" />
+          <circle cx={cx} cy={cy} r="58" fill="none" stroke="#8A6936" strokeWidth="1.3" strokeOpacity="0.8" />
+          <circle
+            cx={cx}
+            cy={cy}
+            r="41"
+            fill="none"
+            stroke={lowGas ? '#B83324' : '#C79A54'}
+            strokeOpacity={lowGas ? 0.65 : 0.28}
+            strokeWidth="1"
+          />
+
+          {/* 6 Brass Bezel Rivets */}
+          {[30, 90, 150, 210, 270, 330].map((deg) => {
+            const p = polar(deg, 61);
+            return <circle key={deg} cx={p.x} cy={p.y} r="1.9" fill="#E3C27A" stroke="#14181E" strokeWidth="0.8" />;
+          })}
+
+          {/* Recessed Arc Track */}
+          <path d={arcPath(0, 1)} fill="none" stroke="#1D232C" strokeWidth="8.5" strokeLinecap="butt" />
+
+          {/* Ghost Burn Trail */}
+          {ghost01 > pct01 + 0.01 && (
+            <path
+              d={arcPath(0, ghost01)}
+              fill="none"
+              stroke="#EDE2D0"
+              strokeOpacity="0.28"
+              strokeWidth="8.5"
+              strokeLinecap="butt"
+            />
+          )}
+
+          {/* Active Multi-Zone Gas Pressure Arc (Crimson -> Amber -> Steam Cyan) */}
+          {pct01 > 0.005 && (
+            <path
+              d={arcPath(0, pct01)}
+              fill="none"
+              stroke={lowGas ? '#D94E28' : 'url(#steamArcGrad)'}
+              strokeWidth="8.5"
+              strokeLinecap="butt"
+            />
+          )}
+
+          {/* Graduated Dial Ticks */}
+          {[0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1].map((t, i) => {
+            const deg = startAngle + sweepAngle * t;
+            const major = i % 2 === 0;
+            const inner = polar(deg, radius - (major ? 10 : 7));
+            const outer = polar(deg, radius - 3);
+            return (
+              <line
+                key={t}
+                x1={inner.x}
+                y1={inner.y}
+                x2={outer.x}
+                y2={outer.y}
+                stroke={t <= 0.25 ? '#D94E28' : '#E3C27A'}
+                strokeWidth={major ? '1.6' : '1'}
+                strokeOpacity={major ? '0.88' : '0.48'}
+              />
+            );
+          })}
+
+          {/* Physical Rotating Brass Pressure Needle */}
+          <line
+            x1={needleTail.x}
+            y1={needleTail.y}
+            x2={needleTip.x}
+            y2={needleTip.y}
+            stroke={lowGas ? '#FFB85C' : '#E3C27A'}
+            strokeWidth="2.4"
+            strokeLinecap="round"
+          />
+          <circle cx={cx} cy={cy} r="5.2" fill="#C79A54" stroke="#0B0D10" strokeWidth="1.6" />
+          <circle cx={cx} cy={cy} r="2" fill="#EDE2D0" />
+        </svg>
+
+        {/* Central Airspeed + Altitude + Gas Bar Readout */}
+        <div
+          data-testid="hud-velocity"
+          className="absolute inset-x-0 bottom-[16px] flex flex-col items-center pointer-events-none"
+        >
+          <div className="flex items-baseline gap-0.5 leading-none">
+            <span
+              className={`font-mono-num text-[22px] sm:text-[25px] font-extrabold hud-text-shadow ${
+                lethalSpeed ? 'text-[#FFB85C]' : 'text-[#EDE2D0]'
+              }`}
+            >
+              {Math.round(speedMs)}
+            </span>
+            <span className="text-[9px] font-bold tracking-[0.14em] uppercase text-[#BFB2A0]">
+              M/S
+            </span>
+          </div>
+          <div className="mt-0.5 flex items-center gap-1.5 text-[9px] font-mono-num">
+            <span className="text-[#9FD0E6]">{Math.max(0, Math.round(altitude))}m</span>
+            <span className="text-[#7C8086]">·</span>
+            <span className={lowGas ? 'text-[#FFB85C] font-bold animate-low-warn' : 'text-[#E3C27A]'}>
+              {Math.round(gasValue)} BAR
+            </span>
+          </div>
+          {wallStanding && (
+            <span className="mt-0.5 px-1.5 py-[1px] text-[8px] font-bold uppercase tracking-wider bg-[#2C2419] border border-[#E3C27A]/70 text-[#FFB85C]">
+              WALL
+            </span>
+          )}
+        </div>
+      </div>
+
+      {/* Right Grapple Hook Medallion [E] */}
+      <div
+        className={`relative z-10 -ml-4 mb-1.5 flex flex-col items-center transition-transform ${
+          rightHookActive ? 'scale-105' : ''
+        }`}
+      >
+        <div
+          className={`w-11 h-11 rounded-full flex items-center justify-center border-2 transition-all ${
+            rightHookActive
+              ? 'bg-[#2B2013] border-[#FFB85C] shadow-[0_0_16px_rgba(255,184,92,0.58)]'
+              : 'bg-[#14181E]/95 border-[#C79A54]/70 shadow-[0_4px_12px_rgba(4,5,7,0.85)]'
+          }`}
+        >
+          <GrappleHookIcon active={rightHookActive} className="w-5 h-5" />
+        </div>
+        <span
+          className={`-mt-2 px-1.5 py-[1px] font-mono-num text-[9px] font-bold tracking-wider border rounded-[1px] ${
+            rightHookActive
+              ? 'bg-[#382512] border-[#FFB85C] text-[#FFF3D6]'
+              : 'bg-[#11151B] border-[#C79A54]/60 text-[#EDE2D0]'
+          }`}
+        >
+          R·E
         </span>
       </div>
     </div>
@@ -160,7 +292,74 @@ function GasPressureDial({
 }
 
 /**
- * Circular Riveted-Brass Tactical Radar (shows Titans, Boss, Rival Ahil, Dummies, Relics).
+ * Spearpoint Riveted Boss Health Bar (modeled on ui_concept_hud.png top-center).
+ */
+function SpearpointBossBar({
+  name,
+  hpRatio,
+  compact = false,
+}: {
+  name: string;
+  hpRatio: number;
+  compact?: boolean;
+}) {
+  const pct = Math.round(clamp01(hpRatio) * 100);
+  return (
+    <div data-testid="boss-health-bar" className="w-full flex flex-col items-center select-none">
+      {/* Beveled Trapezoidal Nameplate Crest */}
+      <div
+        className="relative z-10 -mb-[1px] px-5 py-1 bg-gradient-to-b from-[#232931] to-[#13171D] border border-[#C79A54]/75 flex items-center gap-2.5 shadow-[0_4px_14px_rgba(4,5,7,0.85)]"
+        style={{
+          clipPath: 'polygon(10px 0, calc(100% - 10px) 0, 100% 100%, 0 100%)',
+        }}
+      >
+        <span className={`font-display font-bold uppercase tracking-[0.14em] text-[#EDE2D0] truncate ${compact ? 'text-[10.5px]' : 'text-xs'}`}>
+          {name}
+        </span>
+        <span className="font-mono-num text-[10.5px] font-bold text-[#E3C27A]">{pct}%</span>
+      </div>
+
+      {/* Forged Iron Channel with Pointed Spearhead Finials */}
+      <div className="w-full flex items-center">
+        <svg viewBox="0 0 28 20" className="w-6 h-4.5 shrink-0 -mr-1 z-10" aria-hidden="true">
+          <polygon points="0,10 15,2 26,10 15,18" fill="#2A313B" stroke="#C79A54" strokeWidth="1.4" />
+          <polygon points="6,10 15,5 20,10 15,15" fill="#C8D1D8" />
+        </svg>
+
+        <div className="flex-1 flex flex-col gap-[2px] p-[2px] bg-[#0B0D10]/94 border-y border-[#C79A54]/70 shadow-[0_6px_18px_rgba(4,5,7,0.88)]">
+          {/* Primary Crimson Health */}
+          <div className={`${compact ? 'h-2' : 'h-2.5'} w-full bg-[#151920] overflow-hidden`}>
+            <div
+              className="h-full transition-[width] duration-120"
+              style={{
+                width: `${pct}%`,
+                background:
+                  hpRatio < 0.3
+                    ? 'linear-gradient(90deg, #8E2420 0%, #D94E28 60%, #FFB85C 100%)'
+                    : 'linear-gradient(90deg, #6B1714 0%, #A82A24 55%, #D94E28 100%)',
+              }}
+            />
+          </div>
+          {/* Lower Stagger / Armor Filament */}
+          <div className="h-[3px] w-full bg-[#11151B] overflow-hidden">
+            <div
+              className="h-full bg-gradient-to-r from-[#8A6936] via-[#E89B3C] to-[#FFB85C] transition-[width] duration-200"
+              style={{ width: `${Math.min(100, Math.round(pct * 0.92 + 8))}%` }}
+            />
+          </div>
+        </div>
+
+        <svg viewBox="0 0 28 20" className="w-6 h-4.5 shrink-0 -ml-1 z-10" aria-hidden="true">
+          <polygon points="28,10 13,2 2,10 13,18" fill="#2A313B" stroke="#C79A54" strokeWidth="1.4" />
+          <polygon points="22,10 13,5 8,10 13,15" fill="#C8D1D8" />
+        </svg>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Circular Riveted-Brass Tactical Radar (no heavy square box behind it).
  */
 function TacticalRadar({
   titanRadar,
@@ -171,34 +370,43 @@ function TacticalRadar({
   relicRadar: HudSnapshot['relicRadar'];
   compact?: boolean;
 }) {
-  const size = compact ? 74 : 98;
+  const size = compact ? 72 : 90;
   const half = size / 2;
   const maxBlipR = half - 8;
 
   return (
     <div
       aria-label="Tactical radar"
-      className="relative rounded-full bg-[#0E1115]/88 border border-[#B38A4C]/55 shadow-[0_6px_18px_rgba(7,9,12,0.75)] shrink-0"
+      className="relative rounded-full bg-[#0B0D10]/82 border-[1.5px] border-[#C79A54]/65 shadow-[0_6px_20px_rgba(4,5,7,0.82)] shrink-0"
       style={{ width: size, height: size }}
     >
       <svg viewBox={`0 0 ${size} ${size}`} className="w-full h-full" aria-hidden="true">
-        <circle cx={half} cy={half} r={half - 4} fill="none" stroke="#3B444E" strokeWidth="1" />
-        <circle cx={half} cy={half} r={(half - 4) * 0.55} fill="none" stroke="#3B444E" strokeOpacity="0.55" strokeWidth="0.9" strokeDasharray="3 3" />
-        <line x1={half} y1={5} x2={half} y2={size - 5} stroke="#3B444E" strokeOpacity="0.45" strokeWidth="0.8" />
-        <line x1={5} y1={half} x2={size - 5} y2={half} stroke="#3B444E" strokeOpacity="0.45" strokeWidth="0.8" />
+        <circle cx={half} cy={half} r={half - 4} fill="none" stroke="#353C45" strokeWidth="1" />
+        <circle
+          cx={half}
+          cy={half}
+          r={(half - 4) * 0.55}
+          fill="none"
+          stroke="#C79A54"
+          strokeOpacity="0.28"
+          strokeWidth="0.8"
+          strokeDasharray="3 3"
+        />
+        <line x1={half} y1={5} x2={half} y2={size - 5} stroke="#353C45" strokeOpacity="0.5" strokeWidth="0.8" />
+        <line x1={5} y1={half} x2={size - 5} y2={half} stroke="#353C45" strokeOpacity="0.5" strokeWidth="0.8" />
 
-        {/* Player heading cone (up = forward) */}
+        {/* Player heading cone */}
         <path
-          d={`M ${half} ${half} L ${half - 14} ${half - 24} A 28 28 0 0 1 ${half + 14} ${half - 24} Z`}
+          d={`M ${half} ${half} L ${half - 13} ${half - 22} A 26 26 0 0 1 ${half + 13} ${half - 22} Z`}
           fill="#6D9BB5"
-          fillOpacity="0.14"
+          fillOpacity="0.16"
         />
 
         {/* Relics */}
         {relicRadar.map((r, idx) => {
           const bx = half + Math.max(-1, Math.min(1, r.dx)) * maxBlipR;
           const by = half + Math.max(-1, Math.min(1, r.dz)) * maxBlipR;
-          return <circle key={`rel-${idx}`} cx={bx} cy={by} r="2.2" fill="#E3A84B" />;
+          return <circle key={`rel-${idx}`} cx={bx} cy={by} r="2.2" fill="#E3C27A" />;
         })}
 
         {/* Titans / Boss / Rival / Dummies */}
@@ -240,16 +448,17 @@ function TacticalRadar({
               />
             );
           }
-          return <circle key={`tit-${idx}`} cx={bx} cy={by} r="3.1" fill="#A82A24" stroke="#FFB85C" strokeWidth="0.7" />;
+          return (
+            <circle key={`tit-${idx}`} cx={bx} cy={by} r="3.1" fill="#A82A24" stroke="#FFB85C" strokeWidth="0.7" />
+          );
         })}
 
-        {/* Player center chevron */}
         <polygon
           points={`${half},${half - 4.5} ${half + 3.4},${half + 3.5} ${half},${half + 1.5} ${half - 3.4},${half + 3.5}`}
           fill="#EDE2D0"
         />
       </svg>
-      <span className="absolute -top-1.5 left-1/2 -translate-x-1/2 px-1 bg-[#0E1115] text-[8px] font-bold tracking-widest text-[#B38A4C]">
+      <span className="absolute -top-1.5 left-1/2 -translate-x-1/2 px-1 bg-[#0B0D10] text-[8px] font-display font-bold tracking-widest text-[#E3C27A]">
         S
       </span>
     </div>
@@ -317,8 +526,13 @@ export function GameHud({
     else vitalityStates.push('empty');
   }
 
+  const isBeatActive = Boolean(hud.qte?.active);
   const showRadar =
-    !hud.isStoryScene || hud.titanRadar.length > 0 || hud.relicRadar.length > 0;
+    !hud.isStoryScene && (hud.titanRadar.length > 0 || hud.relicRadar.length > 0 || hud.hasGasRig);
+  const showTopRightTelemetry =
+    !hud.isStoryScene &&
+    hud.phase !== 'cutscene' &&
+    (hud.hasGasRig || hud.hasBlades || hud.totalTargets > 0 || hud.score > 0 || hud.titanRadar.length > 0);
   const showCombatClusters = hud.hasGasRig || hud.hasBlades;
   const showLetterboxFromHud =
     hud.cinemaLetterbox > 0.05 && !(hud.dialogue && hud.dialogue.active);
@@ -357,7 +571,7 @@ export function GameHud({
         />
       )}
 
-      {/* Refined outer-rim high-speed wind streaks (keeps center play area 100% clear) */}
+      {/* Refined outer-rim high-speed wind streaks */}
       {!reducedMotion && hud.speedLines > 0.08 && (
         <svg
           viewBox="0 0 1440 900"
@@ -420,7 +634,7 @@ export function GameHud({
               className={`w-6 h-6 rotate-45 border flex items-center justify-center ${
                 hud.leftHookActive
                   ? 'border-[#FFB85C] bg-[#E89B3C]/30 shadow-[0_0_12px_rgba(255,184,92,0.55)]'
-                  : 'border-[#6D9BB5]/85 bg-[#0E1115]/60'
+                  : 'border-[#9FD0E6]/85 bg-[#0B0D10]/65'
               }`}
             >
               <span className="-rotate-45 text-[9px] font-bold text-[#EDE2D0]">Q</span>
@@ -444,7 +658,7 @@ export function GameHud({
               className={`w-6 h-6 rotate-45 border flex items-center justify-center ${
                 hud.rightHookActive
                   ? 'border-[#FFB85C] bg-[#E89B3C]/30 shadow-[0_0_12px_rgba(255,184,92,0.55)]'
-                  : 'border-[#6D9BB5]/85 bg-[#0E1115]/60'
+                  : 'border-[#9FD0E6]/85 bg-[#0B0D10]/65'
               }`}
             >
               <span className="-rotate-45 text-[9px] font-bold text-[#EDE2D0]">E</span>
@@ -465,22 +679,30 @@ export function GameHud({
             }}
           >
             <svg viewBox="0 0 36 36" className="w-8 h-8" aria-hidden="true">
-              <path
-                d="M6 12 V6 H12 M24 6 H30 V12 M30 24 V30 H24 M12 30 H6 V24"
+              <circle
+                cx="18"
+                cy="18"
+                r="13"
                 fill="none"
-                stroke={hud.grappleLock.inRange ? '#E89B3C' : '#777B80'}
-                strokeWidth="2"
+                stroke={hud.grappleLock.inRange ? '#E3C27A' : '#7C8086'}
+                strokeOpacity="0.6"
+                strokeWidth="1.2"
+              />
+              <path
+                d="M18 2 V8 M18 28 V34 M2 18 H8 M28 18 H34"
+                stroke={hud.grappleLock.inRange ? '#FFB85C' : '#7C8086'}
+                strokeWidth="1.8"
               />
               <circle
                 cx="18"
                 cy="18"
                 r="2.4"
-                fill={hud.grappleLock.inRange ? '#FFB85C' : '#777B80'}
+                fill={hud.grappleLock.inRange ? '#FFB85C' : '#7C8086'}
               />
             </svg>
             <span
               className={`font-mono-num text-[9px] font-bold hud-text-shadow ${
-                hud.grappleLock.inRange ? 'text-[#FFB85C]' : 'text-[#777B80]'
+                hud.grappleLock.inRange ? 'text-[#FFB85C]' : 'text-[#7C8086]'
               }`}
             >
               {Math.round(hud.grappleLock.distance)}m
@@ -508,16 +730,14 @@ export function GameHud({
               return (
                 <>
                   <svg viewBox="0 0 92 92" className="w-20 h-20 overflow-visible" aria-hidden="true">
-                    {/* Inner Sever Sweet-Spot Circle */}
                     <circle
                       cx="46"
                       cy="46"
                       r="17"
-                      fill={isPerfect ? 'rgba(255,184,92,0.18)' : 'rgba(14,17,21,0.22)'}
+                      fill={isPerfect ? 'rgba(255,184,92,0.18)' : 'rgba(11,13,16,0.22)'}
                       stroke={ringColor}
                       strokeWidth={isPerfect ? '2.6' : '1.8'}
                     />
-                    {/* Converging Timing Ring */}
                     <circle
                       cx="46"
                       cy="46"
@@ -527,7 +747,6 @@ export function GameHud({
                       strokeWidth={isPerfect ? '3' : '2'}
                       strokeDasharray={isPerfect ? undefined : '7 4'}
                     />
-                    {/* Crosshair fangs */}
                     <path
                       d="M46 18 V26 M46 66 V74 M18 46 H26 M66 46 H74"
                       stroke={ringColor}
@@ -535,9 +754,9 @@ export function GameHud({
                       strokeLinecap="round"
                     />
                   </svg>
-                  <div className="-mt-2 px-2 py-0.5 bg-[#0E1115]/88 border border-[#E3A84B]/75 rounded-[2px] flex items-center gap-1.5">
+                  <div className="-mt-2 px-2 py-0.5 bg-[#0B0D10]/85 border border-[#C79A54]/75 flex items-center gap-1.5">
                     <span
-                      className="text-[9.5px] font-display font-bold uppercase tracking-[0.1em]"
+                      className="text-[9.5px] font-display font-bold uppercase tracking-[0.12em]"
                       style={{ color: ringColor }}
                     >
                       {isPerfect
@@ -546,7 +765,7 @@ export function GameHud({
                           ? 'FLANK NAPE'
                           : hud.napeTarget.label || 'NAPE LOCK'}
                     </span>
-                    <span className="font-mono-num text-[9.5px] text-[#B3A797]">
+                    <span className="font-mono-num text-[9.5px] text-[#BFB2A0]">
                       {Math.round(hud.napeTarget.distance)}m
                     </span>
                   </div>
@@ -556,13 +775,13 @@ export function GameHud({
           </div>
         )}
 
-        {/* Center Subtle Crosshair Dot (when playing with Gas Rig / Blades and no full-lock ring) */}
+        {/* Center Subtle Crosshair Dot */}
         {showCombatClusters && (
           <div
             aria-hidden="true"
             className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none"
           >
-            <div className="w-1.5 h-1.5 rounded-full bg-[#EDE2D0]/70 shadow-[0_0_4px_#07090C]" />
+            <div className="w-1.5 h-1.5 rounded-full bg-[#EDE2D0]/75 shadow-[0_0_4px_#07090C]" />
           </div>
         )}
 
@@ -576,7 +795,7 @@ export function GameHud({
               : popup.tone === 'crit'
                 ? '#E89B3C'
                 : popup.tone === 'score'
-                  ? '#6D9BB5'
+                  ? '#9FD0E6'
                   : '#EDE2D0';
           const sizeClass =
             popup.tone === 'devastating'
@@ -603,125 +822,134 @@ export function GameHud({
         })}
       </div>
 
-      {/* ── TOP HUD ZONE (Objective Top-Left · Boss/Banner Top-Center · Radar/Score/Controls Top-Right) ── */}
+      {/* ── TOP HUD ZONE (Floating Compass & Objective Top-Left · Spearpoint Boss Bar Top-Center · Etched Controls/Radar Top-Right) ── */}
       <div className="fixed inset-x-0 top-0 z-15 safe-inset-hud flex items-start justify-between gap-2 pointer-events-none">
-        {/* TOP-LEFT: Compact Riveted Objective & Training Drill Tracker */}
-        <div className="pointer-events-auto flex flex-col gap-1.5 max-w-[235px] sm:max-w-[305px] min-w-0">
-          <div className="iron-plate rounded-[2px] px-2.5 py-2 border-l-2 border-l-[#E89B3C]">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[9.5px] font-bold tracking-[0.14em] uppercase text-[#E3A84B] truncate">
-                {hud.chapterTitle}
-              </span>
-              {hud.objectiveSteps.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setStepsExpanded((prev) => !prev)}
-                  className="text-[10px] font-semibold tracking-wider uppercase text-[#B3A797] hover:text-[#EDE2D0] px-1 cursor-pointer shrink-0"
-                  aria-expanded={stepsExpanded}
-                >
-                  {stepsExpanded ? '▾' : '▸'}
-                </button>
+        {/* TOP-LEFT: Borderless Minimal Compass Ribbon & Floating Objective Strip (hidden in cutscenes/dialogue) */}
+        <div
+          className={`pointer-events-auto flex flex-col gap-1.5 max-w-[225px] sm:max-w-[310px] min-w-0 transition-opacity duration-200 ${
+            isBeatActive ? 'opacity-55' : 'opacity-100'
+          }`}
+        >
+          {hud.phase !== 'cutscene' && !hud.dialogue?.active && (
+            <div className="objective-inkwash pr-6 pb-3 pt-0.5 pl-0.5">
+              {/* Row 1: Ultra-Minimal Compass Ribbon (hidden on narrow mobile & during QTE beats) */}
+              {!isBeatActive && (
+                <div className="hidden sm:flex items-center gap-2 mb-1.5 text-[10px] font-display tracking-[0.22em] text-[#BFB2A0] hud-text-shadow">
+                  <span className="w-4 h-[1px] bg-gradient-to-r from-transparent to-[#C79A54]/70" aria-hidden="true" />
+                  <span>N</span>
+                  <span className="text-[#C79A54]">·</span>
+                  <span className="text-[#E3C27A] font-bold">NE</span>
+                  <span className="text-[#C79A54]">·</span>
+                  <span>E</span>
+                  <span className="w-8 h-[1px] bg-gradient-to-r from-[#C79A54]/70 to-transparent" aria-hidden="true" />
+                </div>
               )}
-            </div>
-            <div
-              data-testid="hud-objective"
-              className="mt-0.5 text-xs sm:text-[13px] font-semibold leading-snug text-[#EDE2D0] hud-text-shadow"
-            >
-              {hud.objectiveText}
-            </div>
-            {hud.subObjectiveText && (
-              <div className="mt-0.5 text-[11px] text-[#B3A797] leading-tight">
-                {hud.subObjectiveText}
-              </div>
-            )}
 
-            {/* Collapsible Mission / Training Steps */}
-            {stepsExpanded && hud.objectiveSteps.length > 0 && (
-              <ul className="mt-2 pt-1.5 border-t border-[#3B444E]/70 flex flex-col gap-1">
-                {hud.objectiveSteps.map((step) => (
-                  <li
-                    key={step.id}
-                    className={`flex items-center justify-between gap-2 text-[11px] leading-tight ${
-                      step.completed ? 'text-[#777B80] line-through' : 'text-[#EDE2D0]'
-                    }`}
-                  >
-                    <span className="flex items-center gap-1.5 min-w-0">
-                      <span
-                        className={`w-2.5 h-2.5 rounded-[1px] border shrink-0 flex items-center justify-center text-[8px] ${
-                          step.completed
-                            ? 'bg-[#B38A4C]/30 border-[#E89B3C] text-[#FFB85C]'
-                            : 'border-[#4E6B80]'
-                        }`}
+              {/* Row 2: Brass Diamond + Objective Headline */}
+              <div className="flex items-start gap-2">
+                <span
+                  aria-hidden="true"
+                  className="mt-1 w-2.5 h-2.5 rotate-45 border border-[#E3C27A] bg-[#1D2228] flex items-center justify-center shrink-0 shadow-[0_0_8px_rgba(227,194,122,0.45)]"
+                >
+                  <span className="w-1 h-1 bg-[#E3C27A]" />
+                </span>
+
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center justify-between gap-1.5">
+                    <span className="text-[9.5px] font-display font-bold tracking-[0.16em] uppercase text-[#E3C27A] truncate hud-text-shadow">
+                      {hud.chapterTitle}
+                    </span>
+                    {!isBeatActive && hud.objectiveSteps.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setStepsExpanded((prev) => !prev)}
+                        className="text-[10px] font-semibold text-[#BFB2A0] hover:text-[#EDE2D0] px-1 cursor-pointer shrink-0 bg-transparent border-0"
+                        aria-expanded={stepsExpanded}
+                        aria-label="Toggle objective steps"
                       >
-                        {step.completed ? '✓' : ''}
-                      </span>
-                      <span className="truncate">{step.label}</span>
-                    </span>
-                    <span className="flex items-center gap-1 shrink-0">
-                      {step.progressText && (
-                        <span className="font-mono-num text-[10px] text-[#E89B3C]">
-                          {step.progressText}
-                        </span>
-                      )}
-                      {step.keyHint && !step.completed && (
-                        <span className="key-cap text-[9px] h-[18px] min-w-[18px] px-1">
-                          {step.keyHint}
-                        </span>
-                      )}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
+                        {stepsExpanded ? '▾' : '▸'}
+                      </button>
+                    )}
+                  </div>
 
-          {/* Hidden Knife Story Indicator (Scenes 1A / 1B when carrying concealed steel) */}
-          {hud.hasHiddenKnife && !hud.hasBlades && (
-            <div className="inline-flex items-center gap-1.5 self-start px-2.5 py-1 iron-plate rounded-[2px] border-[#B38A4C]/65">
+                  <div
+                    data-testid="hud-objective"
+                    className="mt-0.5 text-xs sm:text-[13px] font-semibold leading-snug text-[#EDE2D0] hud-text-shadow"
+                  >
+                    {hud.objectiveText}
+                  </div>
+
+                  {!isBeatActive && hud.subObjectiveText && (
+                    <div className="mt-0.5 text-[11px] text-[#BFB2A0] leading-tight hud-text-shadow">
+                      {hud.subObjectiveText}
+                    </div>
+                  )}
+
+                  {/* Collapsible Mission Steps (auto-collapsed during top-center QTE beats to avoid clutter) */}
+                  {!isBeatActive && stepsExpanded && hud.objectiveSteps.length > 0 && (
+                    <ul className="mt-2 pt-1.5 border-t border-[#C79A54]/25 flex flex-col gap-1">
+                      {hud.objectiveSteps.map((step) => (
+                        <li
+                          key={step.id}
+                          className={`flex items-center justify-between gap-2 text-[11px] leading-tight hud-text-shadow ${
+                            step.completed ? 'text-[#7C8086] line-through' : 'text-[#EDE2D0]'
+                          }`}
+                        >
+                          <span className="flex items-center gap-1.5 min-w-0">
+                            <span
+                              className={`w-2 h-2 rotate-45 border shrink-0 ${
+                                step.completed
+                                  ? 'bg-[#C79A54] border-[#E3C27A]'
+                                  : 'border-[#C79A54]/65 bg-transparent'
+                              }`}
+                            />
+                            <span className="truncate">{step.label}</span>
+                          </span>
+                          <span className="flex items-center gap-1 shrink-0">
+                            {step.progressText && (
+                              <span className="font-mono-num text-[10px] text-[#E89B3C]">
+                                {step.progressText}
+                              </span>
+                            )}
+                            {step.keyHint && !step.completed && (
+                              <span className="keycap-brass text-[9px] h-[17px] min-w-[18px] px-1">
+                                {step.keyHint}
+                              </span>
+                            )}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Hidden Knife Story Indicator (sleek etched brass ribbon, no bulky box) */}
+          {hud.hasHiddenKnife && !hud.hasBlades && hud.phase !== 'cutscene' && !hud.dialogue?.active && (
+            <div className="inline-flex items-center gap-1.5 self-start pl-1 pr-3 py-0.5 border-l-2 border-[#E3C27A] bg-gradient-to-r from-[#0B0D10]/75 to-transparent">
               <KnifeEmblemIcon className="w-3.5 h-3.5" />
-              <span className="text-[10px] font-semibold tracking-[0.12em] uppercase text-[#E89B3C]">
+              <span className="font-display text-[10px] font-semibold tracking-[0.14em] uppercase text-[#E3C27A] hud-text-shadow">
                 Knife Concealed
               </span>
             </div>
           )}
         </div>
 
-        {/* TOP-CENTER: Boss Health Bar OR Transient Scene Banner + Combat Callout (never stacked!) */}
-        <div className="hidden md:flex flex-col items-center gap-1.5 max-w-[420px] flex-1 mx-2 pointer-events-none">
+        {/* TOP-CENTER: Spearpoint Boss Bar OR Scene Banner + Combat Callout (hidden when QTE filament occupies top-center) */}
+        <div className="hidden md:flex flex-col items-center gap-1.5 max-w-[440px] flex-1 mx-2 pointer-events-none">
           {hud.bossHpRatio !== null && hud.bossName ? (
-            <div
-              data-testid="boss-health-bar"
-              className="w-full iron-panel rounded-[2px] px-3.5 py-2 border-[#A82A24]/80"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-display text-xs font-bold uppercase tracking-[0.12em] text-[#EDE2D0] truncate">
-                  {hud.bossName}
-                </span>
-                <span className="font-mono-num text-[11px] font-bold text-[#FFB85C]">
-                  {Math.round(clamp01(hud.bossHpRatio) * 100)}%
-                </span>
-              </div>
-              <div className="mt-1.5 h-2.5 w-full bg-[#0A0D11] border border-[#3B444E] rounded-[1px] overflow-hidden">
-                <div
-                  className="h-full transition-[width] duration-120"
-                  style={{
-                    width: `${Math.round(clamp01(hud.bossHpRatio) * 100)}%`,
-                    background:
-                      hud.bossHpRatio < 0.3
-                        ? 'linear-gradient(90deg, #A82A24 0%, #FFB85C 100%)'
-                        : 'linear-gradient(90deg, #7A1D18 0%, #A82A24 55%, #D94E28 100%)',
-                  }}
-                />
-              </div>
-            </div>
-          ) : hud.sceneBanner ? (
+            <SpearpointBossBar name={hud.bossName} hpRatio={hud.bossHpRatio} />
+          ) : !isBeatActive && hud.sceneBanner ? (
             <div
               data-testid="scene-banner"
-              className="animate-banner-in px-4 py-1.5 iron-panel rounded-[2px] border-[#B38A4C]/55 text-center"
+              className="animate-banner-in px-5 py-1 flex flex-col items-center"
             >
-              <span className="font-display text-[11px] font-bold uppercase tracking-[0.18em] text-[#EDE2D0]">
+              <span className="font-display text-[11px] font-bold uppercase tracking-[0.22em] text-[#EDE2D0] hud-text-shadow">
                 {hud.sceneBanner}
               </span>
+              <span className="mt-1 w-40 brass-hairline h-[1px]" aria-hidden="true" />
             </div>
           ) : null}
 
@@ -730,7 +958,7 @@ export function GameHud({
             <div
               key={hud.callout.id}
               data-testid="hud-callout"
-              className="animate-banner-in px-3.5 py-1 rounded-[2px] bg-[#0E1115]/90 border"
+              className="animate-banner-in px-4 py-1 dossier-card"
               style={{
                 borderColor:
                   hud.callout.tier === 'devastating'
@@ -758,17 +986,17 @@ export function GameHud({
 
           {/* Contextual Supply Station Prompt */}
           {hud.nearSupply && hud.hasGasRig && (
-            <div className="px-3 py-1 iron-plate rounded-[2px] border-[#E89B3C]/70 flex items-center gap-2">
-              <span className="key-cap text-[10px] border-[#E89B3C]">R</span>
-              <span className="text-[11px] font-semibold tracking-wider uppercase text-[#FFB85C]">
+            <div className="px-3 py-1 dossier-card border-[#E3C27A]/75 flex items-center gap-2">
+              <span className="keycap-brass text-[10px] border-[#E3C27A]">R</span>
+              <span className="font-display text-[10.5px] font-semibold tracking-[0.12em] uppercase text-[#FFB85C]">
                 Resupply Gas & Blades
               </span>
             </div>
           )}
         </div>
 
-        {/* TOP-RIGHT: Icon Controls + Fixed-Width Score/Timer + Compact Tactical Radar */}
-        <div className="pointer-events-auto flex flex-col items-end gap-1.5 shrink-0">
+        {/* TOP-RIGHT: Notched Etched Utility Icons + Floating Score/Radar (NEVER shown with empty/stray pills!) */}
+        <div className="pointer-events-auto flex flex-col items-end gap-2 shrink-0">
           {/* Action icon bar */}
           <div className="flex items-center gap-1.5">
             <button
@@ -776,9 +1004,9 @@ export function GameHud({
               onClick={onToggleMute}
               aria-label={muted ? 'Unmute audio' : 'Mute audio'}
               title={muted ? 'Unmute [M]' : 'Mute [M]'}
-              className="forged-btn w-9 h-9 p-0"
+              className="forged-ghost-brass w-8 h-8 sm:w-9 sm:h-9 p-0"
             >
-              <MuteIcon muted={muted} />
+              <MuteIcon muted={muted} className="w-3.5 h-3.5" />
             </button>
             <button
               type="button"
@@ -788,8 +1016,8 @@ export function GameHud({
               }}
               aria-label="Toggle touch pad controls"
               title="Toggle Touch Pad"
-              className={`forged-btn h-9 px-2 text-[10px] font-bold tracking-wider uppercase ${
-                touchActive ? 'border-[#E89B3C] text-[#FFB85C]' : 'text-[#B3A797]'
+              className={`forged-ghost-brass h-8 sm:h-9 px-2 text-[10px] font-bold tracking-wider uppercase ${
+                touchActive ? 'border-[#E3C27A] text-[#FFB85C]' : 'text-[#BFB2A0]'
               }`}
             >
               <GamepadIcon className="w-3.5 h-3.5" />
@@ -800,9 +1028,9 @@ export function GameHud({
               onClick={onRestart}
               aria-label="Restart scene"
               title="Restart Scene"
-              className="forged-btn w-9 h-9 p-0"
+              className="forged-ghost-brass w-8 h-8 sm:w-9 sm:h-9 p-0"
             >
-              <RestartIcon />
+              <RestartIcon className="w-3.5 h-3.5" />
             </button>
             <button
               type="button"
@@ -810,40 +1038,39 @@ export function GameHud({
               onClick={onPause}
               aria-label="Pause game"
               title="Pause [P / Esc]"
-              className="forged-btn w-9 h-9 p-0 border-[#B38A4C]/70"
+              className="forged-ghost-brass w-8 h-8 sm:w-9 sm:h-9 p-0 border-[#C79A54]/75"
             >
-              <PauseIcon />
+              <PauseIcon className="w-3.5 h-3.5" />
             </button>
           </div>
 
-          {/* Score, Kills, Wave, Timer + Radar Row */}
-          {!hud.isStoryScene && (
-            <div className="flex items-start gap-2">
-              <div className="iron-plate rounded-[2px] px-2.5 py-1.5 text-right min-w-[96px] sm:min-w-[116px]">
-                <div className="font-mono-num text-sm sm:text-base font-bold text-[#EDE2D0] leading-none">
+          {/* Score, Kills, Wave, Timer + Circular Radar (strictly combat/frontier only — zero stray pills in Act I narrative!) */}
+          {showTopRightTelemetry && (
+            <div className="topright-inkwash pl-6 pb-3 pt-0.5 flex items-start gap-2.5">
+              <div className="text-right pt-0.5">
+                <div className="font-mono-num text-sm sm:text-base font-extrabold text-[#EDE2D0] leading-none hud-text-shadow">
                   {hud.score.toLocaleString()}
                 </div>
-                <div className="mt-1 flex items-center justify-end gap-2 text-[10px] font-mono-num text-[#B3A797]">
+                <div className="mt-1 flex items-center justify-end gap-2 text-[10px] font-mono-num text-[#BFB2A0] hud-text-shadow">
                   <span>{formatClock(hud.elapsedSeconds)}</span>
                   {hud.totalTargets > 0 && (
-                    <span className="text-[#E89B3C]">
+                    <span className="text-[#E89B3C] font-bold">
                       {hud.kills}/{hud.totalTargets}
                     </span>
                   )}
                   {hud.waveNumber > 0 && (
-                    <span className="text-[#6D9BB5]">W{hud.waveNumber}</span>
+                    <span className="text-[#9FD0E6]">W{hud.waveNumber}</span>
                   )}
                 </div>
 
-                {/* Combo multiplier with decay bar */}
                 {hud.combo > 1 && (
-                  <div className="mt-1 pt-1 border-t border-[#3B444E]/70">
-                    <div className="font-mono-num text-[11px] font-extrabold text-[#FFB85C]">
+                  <div className="mt-1 pt-1 border-t border-[#C79A54]/30">
+                    <div className="font-mono-num text-[10.5px] font-extrabold text-[#FFB85C] hud-text-shadow">
                       {hud.combo}x CHAIN
                     </div>
-                    <div className="mt-0.5 h-1 w-full bg-[#0A0D11] overflow-hidden">
+                    <div className="mt-0.5 h-[3px] w-full bg-[#0B0D10]/85 overflow-hidden">
                       <div
-                        className="h-full bg-[#E89B3C]"
+                        className="h-full bg-gradient-to-r from-[#C84D24] to-[#FFB85C]"
                         style={{ width: `${Math.round(clamp01(hud.comboTimer) * 100)}%` }}
                       />
                     </div>
@@ -861,32 +1088,17 @@ export function GameHud({
         </div>
       </div>
 
-      {/* Mobile Boss Bar (compact strip cleanly below top header on <md screens) */}
+      {/* Mobile Spearpoint Boss Bar (compact strip cleanly below top header on <md screens) */}
       {hud.bossHpRatio !== null && hud.bossName && (
         <div className="md:hidden fixed top-[74px] inset-x-3 z-15 pointer-events-none">
-          <div className="iron-panel rounded-[2px] px-2.5 py-1.5 border-[#A82A24]/80">
-            <div className="flex items-center justify-between text-[10px]">
-              <span className="font-display font-bold uppercase tracking-wider text-[#EDE2D0] truncate">
-                {hud.bossName}
-              </span>
-              <span className="font-mono-num font-bold text-[#FFB85C]">
-                {Math.round(clamp01(hud.bossHpRatio) * 100)}%
-              </span>
-            </div>
-            <div className="mt-1 h-1.5 w-full bg-[#0A0D11] overflow-hidden">
-              <div
-                className="h-full bg-[#D94E28]"
-                style={{ width: `${Math.round(clamp01(hud.bossHpRatio) * 100)}%` }}
-              />
-            </div>
-          </div>
+          <SpearpointBossBar name={hud.bossName} hpRatio={hud.bossHpRatio} compact />
         </div>
       )}
 
       {/* ── BOTTOM HUD ZONES (Lifted above touch controls when PAD active on mobile) ── */}
       <div
-        className={`fixed inset-x-0 z-15 px-3 sm:px-5 flex items-end justify-between gap-3 pointer-events-none ${
-          touchActive ? 'bottom-[150px] sm:bottom-4' : 'bottom-3 sm:bottom-5'
+        className={`fixed inset-x-0 z-15 px-3 sm:px-6 flex items-end justify-between gap-3 pointer-events-none ${
+          touchActive ? 'bottom-[152px] sm:bottom-4' : 'bottom-3 sm:bottom-5'
         }`}
         style={
           touchActive
@@ -894,39 +1106,89 @@ export function GameHud({
             : { paddingBottom: 'max(0.25rem, env(safe-area-inset-bottom))' }
         }
       >
-        {/* BOTTOM-LEFT: Vitality Sockets + Twin-Blade Durability + Blade Arts + Railway Artillery [G] */}
-        <div className="flex flex-col items-start gap-2 max-w-[54vw] sm:max-w-[390px]">
-          {/* Vitality Sockets (always shown in combat or if damaged during survival) */}
+        {/* BOTTOM-LEFT: Diamond Vitality Crest + Angled Forged Snap-Blade Rack + Circular Blade Art Medallions */}
+        <div className="flex flex-col items-start gap-2.5 max-w-[58vw] sm:max-w-[420px]">
+          {/* Diamond Vitality Crest + Angled Health Rail (ui_concept_hud.png bottom-left) */}
           {(showCombatClusters || hpRatio < 0.99) && (
-            <div
-              data-testid="hud-vitality"
-              className={`iron-plate rounded-[2px] px-2.5 py-1.5 flex items-center gap-1.5 ${
-                lowHp ? 'border-[#A82A24]' : ''
-              }`}
-            >
-              <div className="flex items-center gap-1">
-                {vitalityStates.map((st, idx) => (
-                  <VitalitySocketIcon key={idx} state={st} className="w-4 h-4 sm:w-5 sm:h-5" />
-                ))}
+            <div data-testid="hud-vitality" className="flex items-center gap-2">
+              {/* Beveled Brass Diamond Crest */}
+              <div
+                className={`relative w-10 h-10 sm:w-11 sm:h-11 rotate-45 border-2 flex items-center justify-center shrink-0 shadow-[0_4px_14px_rgba(4,5,7,0.85)] ${
+                  lowHp
+                    ? 'bg-[#381010] border-[#FFB85C] animate-low-warn'
+                    : 'bg-gradient-to-br from-[#2B1514] to-[#120B0C] border-[#C79A54]'
+                }`}
+              >
+                <svg viewBox="0 0 24 24" className="w-5 h-5 -rotate-45" aria-hidden="true">
+                  <path
+                    d="M12 20.5 C12 20.5 4.5 15.2 4.5 9.4 C4.5 6.8 6.5 4.8 9 4.8 C10.6 4.8 11.6 5.6 12 6.6 C12.4 5.6 13.4 4.8 15 4.8 C17.5 4.8 19.5 6.8 19.5 9.4 C19.5 15.2 12 20.5 12 20.5 Z"
+                    fill="#A82A24"
+                    stroke="#E3C27A"
+                    strokeWidth="1.2"
+                  />
+                </svg>
               </div>
-              <span className="ml-1 font-mono-num text-[11px] font-bold text-[#EDE2D0] w-[36px] text-right">
-                {Math.ceil(hud.hp)}
-              </span>
+
+              <div className="flex flex-col gap-1 -ml-1">
+                {/* Angled Crimson Health Bar */}
+                <div className="flex items-center gap-2">
+                  <div className="w-[126px] sm:w-[172px] h-3 bg-[#0B0D10]/90 border border-[#C79A54]/65 snap-blade-clip p-[1.5px] shadow-[0_3px_10px_rgba(4,5,7,0.85)]">
+                    <div
+                      className="h-full snap-blade-clip transition-[width] duration-120"
+                      style={{
+                        width: `${Math.round(hpRatio * 100)}%`,
+                        background: lowHp
+                          ? 'linear-gradient(90deg, #7A1412 0%, #D94E28 100%)'
+                          : 'linear-gradient(90deg, #8E2420 0%, #C84D24 68%, #E89B3C 100%)',
+                      }}
+                    />
+                  </div>
+                  <span className="font-mono-num text-xs font-extrabold text-[#EDE2D0] hud-text-shadow">
+                    {Math.ceil(hud.hp)}
+                  </span>
+                </div>
+
+                {/* 5 Vitality Diamond Pips */}
+                <div className="flex items-center gap-1 pl-1">
+                  {vitalityStates.map((st, idx) => (
+                    <VitalitySocketIcon key={idx} state={st} className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                  ))}
+                </div>
+              </div>
             </div>
           )}
 
-          {/* Twin-Blade Durability & Spare Blades */}
+          {/* Compact Mobile Gas Bar (aligned cleanly above touch stick on <sm screens) */}
+          {hud.hasGasRig && (
+            <div className="sm:hidden flex flex-col gap-1 w-[178px] pl-1">
+              <div className="flex items-center justify-between text-[10px] hud-text-shadow">
+                <span className="flex items-center gap-1 text-[#9FD0E6] font-display font-bold tracking-wider">
+                  <GasTankIcon className="w-3.5 h-3.5" />
+                  GAS RIG
+                </span>
+                <span className={`font-mono-num font-bold ${lowGas ? 'text-[#FFB85C]' : 'text-[#EDE2D0]'}`}>
+                  {Math.round(hud.gas)} BAR
+                </span>
+              </div>
+              <div className="h-2 w-full bg-[#0B0D10]/90 border border-[#C79A54]/60 snap-blade-clip overflow-hidden">
+                <div
+                  className="h-full snap-blade-clip"
+                  style={{
+                    width: `${gasPct}%`,
+                    backgroundColor: lowGas ? '#D94E28' : '#6D9BB5',
+                  }}
+                />
+              </div>
+            </div>
+          )}
+
+          {/* Angled Forged-Steel Snap-Blade Rack (ZERO bulky opaque box!) */}
           {hud.hasBlades && (
-            <div
-              data-testid="hud-blades"
-              className={`iron-plate rounded-[2px] px-2.5 py-2 w-[184px] sm:w-[238px] ${
-                lowBlade ? 'border-[#D94E28]' : ''
-              }`}
-            >
-              <div className="flex items-center justify-between gap-2">
+            <div data-testid="hud-blades" className="flex flex-col gap-1.5 pl-1 w-[184px] sm:w-[244px]">
+              <div className="flex items-center justify-between gap-2 hud-text-shadow">
                 <div className="flex items-center gap-1.5">
                   <SnapBladeIcon className="w-4 h-4" />
-                  <span className="text-[10px] font-bold tracking-[0.12em] uppercase text-[#C8D1D8]">
+                  <span className="font-display text-[10px] font-bold tracking-[0.16em] uppercase text-[#C8D1D8]">
                     Snap-Blades
                   </span>
                 </div>
@@ -936,32 +1198,34 @@ export function GameHud({
                       [R] RELOAD
                     </span>
                   )}
-                  <span className="font-mono-num text-[11px] font-bold text-[#EDE2D0]">
+                  <span className="font-mono-num text-xs font-extrabold text-[#EDE2D0]">
                     ×{hud.spareBlades}
                   </span>
                 </div>
               </div>
 
-              {/* Tempered Steel Edge Bar */}
-              <div className="mt-1.5 h-2 w-full bg-[#0A0D11] border border-[#3B444E] rounded-[1px] overflow-hidden">
+              {/* Angled Brushed Steel Primary Blade */}
+              <div className="h-2.5 w-full bg-[#0B0D10]/90 border border-[#C79A54]/55 snap-blade-clip p-[1px] shadow-[0_3px_10px_rgba(4,5,7,0.8)]">
                 <div
-                  className="h-full transition-[width] duration-100"
+                  className="h-full snap-blade-clip transition-[width] duration-100"
                   style={{
                     width: `${bladePct}%`,
                     background: lowBlade
-                      ? 'linear-gradient(90deg, #A82A24 0%, #D94E28 100%)'
+                      ? 'linear-gradient(90deg, #8E2420 0%, #D94E28 100%)'
                       : 'linear-gradient(90deg, #6D9BB5 0%, #C8D1D8 65%, #EDE2D0 100%)',
                   }}
                 />
               </div>
 
-              {/* Spare scabbard pips */}
-              <div className="mt-1.5 flex items-center gap-1">
+              {/* Spare Scabbard Forged Steel Segments */}
+              <div className="flex items-center gap-1">
                 {Array.from({ length: Math.max(1, Math.min(8, hud.maxSpareBlades)) }).map((_, i) => (
                   <span
                     key={i}
-                    className={`h-1 flex-1 rounded-[1px] ${
-                      i < hud.spareBlades ? 'bg-[#C8D1D8]' : 'bg-[#262E38]'
+                    className={`h-1.5 flex-1 snap-blade-clip border ${
+                      i < hud.spareBlades
+                        ? 'bg-gradient-to-r from-[#9FB0BE] to-[#EDE2D0] border-[#C79A54]/45'
+                        : 'bg-[#14181E]/75 border-[#353C45]/50'
                     }`}
                   />
                 ))}
@@ -969,46 +1233,46 @@ export function GameHud({
             </div>
           )}
 
-          {/* Blade Arts [1][2][3] & Armored Railway Cannon Volley [G] (desktop / tablet) */}
+          {/* Circular Weathered-Iron & Brass Ability Medallions: [G] Cannon + [1][2][3] Blade Arts */}
           {hud.hasBlades && (
-            <div className="hidden sm:flex items-center gap-2">
-              {/* Railway Artillery / Overdrive Circular Brass Gauge [G] */}
+            <div className="hidden sm:flex items-center gap-2.5 pt-0.5 pl-1">
+              {/* [G] Armored Railway Cannon / Overdrive Circular Brass Gauge */}
               <button
                 type="button"
                 onClick={() => onVirtualAction('artillery')}
                 disabled={!hud.artilleryReady && !hud.overdriveActive}
                 title="Armored Railway Cannon Volley / Overdrive [G]"
-                className={`pointer-events-auto relative w-[56px] h-[56px] rounded-[2px] flex items-center justify-center border transition-colors ${
+                className={`pointer-events-auto relative w-[52px] h-[52px] rounded-full flex items-center justify-center border-2 transition-all ${
                   hud.overdriveActive
-                    ? 'bg-[#361A10] border-[#FFB85C] shadow-[0_0_18px_rgba(255,184,92,0.45)]'
+                    ? 'bg-[#361A10] border-[#FFB85C] shadow-[0_0_18px_rgba(255,184,92,0.5)]'
                     : hud.artilleryReady
-                      ? 'bg-[#2A1912] border-[#E89B3C] cursor-pointer shadow-[0_0_16px_rgba(232,155,60,0.4)]'
-                      : 'bg-[#11151B]/90 border-[#3B444E] cursor-default'
+                      ? 'bg-[#2A1912] border-[#E3C27A] cursor-pointer shadow-[0_0_16px_rgba(232,155,60,0.45)]'
+                      : 'bg-[#11151B]/92 border-[#C79A54]/45 cursor-default'
                 }`}
               >
                 <svg viewBox="0 0 52 52" className="w-12 h-12 -rotate-90" aria-hidden="true">
-                  <circle cx="26" cy="26" r="22" fill="none" stroke="#222933" strokeWidth="3.2" />
+                  <circle cx="26" cy="26" r="22" fill="none" stroke="#222933" strokeWidth="3" />
                   <circle
                     cx="26"
                     cy="26"
                     r="22"
                     fill="none"
-                    stroke={hud.overdriveActive || hud.artilleryReady ? '#FFB85C' : '#B38A4C'}
-                    strokeWidth="3.2"
+                    stroke={hud.overdriveActive || hud.artilleryReady ? '#FFB85C' : '#C79A54'}
+                    strokeWidth="3"
                     strokeDasharray={artilleryCirc}
                     strokeDashoffset={artilleryOffset}
                   />
                 </svg>
                 <div className="absolute inset-0 flex flex-col items-center justify-center">
                   <RailwayCrestIcon className="w-4 h-4" />
-                  <span className="font-mono-num text-[9px] font-bold text-[#EDE2D0]">
-                    {hud.overdriveActive ? 'LIVE' : hud.artilleryReady ? '[G]' : `${Math.round(artilleryPct)}%`}
+                  <span className="font-mono-num text-[8.5px] font-bold text-[#EDE2D0]">
+                    {hud.overdriveActive ? 'LIVE' : hud.artilleryReady ? 'G' : `${Math.round(artilleryPct)}%`}
                   </span>
                 </div>
               </button>
 
-              {/* Blade Arts [1] / [2] / [3] */}
-              <div className="flex items-center gap-1.5">
+              {/* Blade Arts [1] / [2] / [3] Circular Medallions */}
+              <div className="flex items-center gap-2">
                 {SPELL_CUT_CATALOG.map((art) => {
                   const unlocked = hud.unlockedSpells.includes(art.id);
                   const active = hud.activeSpell === art.id;
@@ -1023,32 +1287,33 @@ export function GameHud({
                       disabled={!unlocked}
                       onClick={() => onVirtualAction(vAction)}
                       title={`[${art.keyBind}] ${art.name} — ${art.shortTag}`}
-                      className={`pointer-events-auto relative px-2 py-1.5 rounded-[2px] border flex items-center gap-1.5 transition-colors ${
+                      className={`pointer-events-auto relative flex flex-col items-center bg-transparent border-0 p-0 transition-transform ${
                         !unlocked
-                          ? 'bg-[#10141A]/75 border-[#2A313B] opacity-45 cursor-not-allowed'
+                          ? 'opacity-45 cursor-not-allowed'
                           : active
-                            ? 'bg-[#25211B]/95 border-[#E89B3C] cursor-pointer'
-                            : 'bg-[#151A21]/90 border-[#3B444E] hover:border-[#B38A4C] cursor-pointer'
+                            ? 'scale-105 cursor-pointer'
+                            : 'hover:scale-105 cursor-pointer'
                       }`}
                     >
-                      <BladeArtIcon art={art.id} unlocked={unlocked} className="w-6 h-6" />
-                      <div className="text-left leading-tight">
-                        <div className="flex items-center gap-1">
-                          <span className="font-mono-num text-[10px] font-bold text-[#E89B3C]">
-                            [{art.keyBind}]
+                      <div
+                        className={`relative w-11 h-11 rounded-full flex items-center justify-center border-2 transition-colors ${
+                          !unlocked
+                            ? 'bg-[#10141A]/90 border-[#353C45]'
+                            : active
+                              ? 'bg-[#261E14] border-[#E3C27A] shadow-[0_0_14px_rgba(232,155,60,0.42)]'
+                              : 'bg-[#14181E]/92 border-[#C79A54]/65 hover:border-[#E3C27A]'
+                        }`}
+                      >
+                        <BladeArtIcon art={art.id} unlocked={unlocked} className="w-8 h-8" />
+                        {onCooldown && active && unlocked && (
+                          <span className="absolute inset-0 rounded-full bg-[#0B0D10]/75 flex items-center justify-center font-mono-num text-[10px] font-bold text-[#FFB85C]">
+                            {hud.spellCooldown.toFixed(0)}s
                           </span>
-                          <span className="text-[10px] font-semibold text-[#EDE2D0] whitespace-nowrap">
-                            {art.name.split(' ')[0]}
-                          </span>
-                        </div>
-                        <div className="font-mono-num text-[9px] text-[#B3A797]">
-                          {!unlocked
-                            ? 'LOCKED'
-                            : onCooldown && active
-                              ? `${hud.spellCooldown.toFixed(1)}s`
-                              : 'READY'}
-                        </div>
+                        )}
                       </div>
+                      <span className="-mt-2 px-1.5 py-[1px] font-mono-num text-[9px] font-bold bg-[#11151B] border border-[#C79A54]/70 text-[#E3C27A] rounded-[1px]">
+                        {art.keyBind}
+                      </span>
                     </button>
                   );
                 })}
@@ -1057,114 +1322,31 @@ export function GameHud({
           )}
         </div>
 
-        {/* BOTTOM-RIGHT: Diegetic Pressurized Gas Gauge + Airspeed Arc + Dual Hook [Q]/[E] LEDs */}
+        {/* BOTTOM-RIGHT: Sculpted Antique-Brass Pressure Dial + Airspeed + L/R Grapple Medallions (desktop/tablet) */}
         {hud.hasGasRig && (
-          <div className="flex items-end gap-2">
-            {/* Airspeed Velocity, Altitude & Dual Hook Latch LEDs */}
-            <div className="flex flex-col items-end gap-1.5">
-              {/* Velocity & Altitude Plate */}
-              <div
-                data-testid="hud-velocity"
-                className={`iron-plate rounded-[2px] px-2.5 py-1.5 flex items-baseline gap-2.5 ${
-                  lethalSpeed ? 'border-[#E89B3C]' : ''
-                }`}
-              >
-                <div className="flex items-baseline gap-1">
-                  <span
-                    className={`font-mono-num text-lg sm:text-2xl font-extrabold leading-none w-[44px] text-right ${
-                      lethalSpeed ? 'text-[#FFB85C]' : 'text-[#EDE2D0]'
-                    }`}
-                  >
-                    {Math.round(hud.speedMs)}
-                  </span>
-                  <span className="text-[10px] font-semibold uppercase tracking-wider text-[#B3A797]">
-                    m/s
-                  </span>
-                </div>
-                <span className="h-3.5 w-[1px] bg-[#3B444E]" aria-hidden="true" />
-                <div className="flex items-baseline gap-1">
-                  <span className="font-mono-num text-xs font-bold text-[#6D9BB5] w-[28px] text-right">
-                    {Math.max(0, Math.round(hud.altitude))}
-                  </span>
-                  <span className="text-[9.5px] uppercase tracking-wider text-[#777B80]">ALT</span>
-                </div>
-                {hud.wallStanding && (
-                  <span className="px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider bg-[#2C2419] border border-[#E89B3C]/70 text-[#FFB85C] rounded-[2px]">
-                    WALL
-                  </span>
-                )}
-              </div>
-
-              {/* Dual Grapple Hook Latch Status [Q] / [E] */}
-              <div className="hidden sm:flex items-center gap-1.5">
-                <div
-                  className={`iron-plate rounded-[2px] px-2 py-1 flex items-center gap-1.5 ${
-                    hud.leftHookActive ? 'border-[#E89B3C] bg-[#281F15]/95' : ''
-                  }`}
-                >
-                  <GrappleHookIcon active={hud.leftHookActive} className="w-3.5 h-3.5" />
-                  <span className="text-[10px] font-bold tracking-wider text-[#EDE2D0]">[Q] L</span>
-                  <span
-                    className={`w-2 h-2 rounded-full ${
-                      hud.leftHookActive ? 'bg-[#FFB85C] shadow-[0_0_6px_#FFB85C]' : 'bg-[#3B444E]'
-                    }`}
-                  />
-                </div>
-                <div
-                  className={`iron-plate rounded-[2px] px-2 py-1 flex items-center gap-1.5 ${
-                    hud.rightHookActive ? 'border-[#E89B3C] bg-[#281F15]/95' : ''
-                  }`}
-                >
-                  <span
-                    className={`w-2 h-2 rounded-full ${
-                      hud.rightHookActive ? 'bg-[#FFB85C] shadow-[0_0_6px_#FFB85C]' : 'bg-[#3B444E]'
-                    }`}
-                  />
-                  <span className="text-[10px] font-bold tracking-wider text-[#EDE2D0]">R [E]</span>
-                  <GrappleHookIcon active={hud.rightHookActive} className="w-3.5 h-3.5" />
-                </div>
-              </div>
-            </div>
-
-            {/* Curved Gas Pressure Dial (desktop/tablet) + Compact Gas Bar (narrow mobile) */}
-            <div data-testid="hud-gas-gauge" className="hidden sm:block">
-              <GasPressureDial
-                gasPct={gasPct}
-                ghostPct={ghostGasPct}
-                gasValue={hud.gas}
-                lowGas={lowGas}
-              />
-            </div>
-
-            <div className="sm:hidden iron-plate rounded-[2px] px-2.5 py-1.5 w-[108px]">
-              <div className="flex items-center justify-between text-[10px]">
-                <span className="flex items-center gap-1 text-[#6D9BB5] font-bold">
-                  <GasTankIcon className="w-3.5 h-3.5" />
-                  GAS
-                </span>
-                <span className={`font-mono-num font-bold ${lowGas ? 'text-[#FFB85C]' : 'text-[#EDE2D0]'}`}>
-                  {Math.round(hud.gas)}
-                </span>
-              </div>
-              <div className="mt-1 h-2 w-full bg-[#0A0D11] border border-[#3B444E] overflow-hidden">
-                <div
-                  className="h-full"
-                  style={{
-                    width: `${gasPct}%`,
-                    backgroundColor: lowGas ? '#D94E28' : '#6D9BB5',
-                  }}
-                />
-              </div>
-            </div>
+          <div className="hidden sm:block pointer-events-auto">
+            <SculptedBrassPressureCluster
+              gasPct={gasPct}
+              ghostPct={ghostGasPct}
+              gasValue={hud.gas}
+              lowGas={lowGas}
+              speedMs={hud.speedMs}
+              altitude={hud.altitude}
+              wallStanding={hud.wallStanding}
+              lethalSpeed={lethalSpeed}
+              leftHookActive={hud.leftHookActive}
+              rightHookActive={hud.rightHookActive}
+            />
           </div>
         )}
       </div>
 
-      {/* ── POINTER LOCK SUBTLE HINT (desktop non-touch only, bottom-center slim badge) ── */}
+      {/* ── POINTER LOCK WHISPER-QUIET HINT (desktop non-touch only, NO bulky box) ── */}
       {!touchActive && !hud.pointerLocked && showCombatClusters && (
         <div className="hidden sm:flex fixed bottom-3 left-1/2 -translate-x-1/2 z-15 pointer-events-none">
-          <div className="px-3 py-1 iron-plate rounded-[2px] text-[10px] tracking-[0.12em] uppercase text-[#B3A797]">
-            Click arena to lock aim · <span className="text-[#E89B3C]">P</span> Pause
+          <div className="text-[10px] font-display tracking-[0.18em] uppercase text-[#EDE2D0]/75 hud-text-shadow">
+            Click arena to lock aim <span className="text-[#C79A54] mx-1">◆</span>{' '}
+            <span className="text-[#E3C27A]">[P]</span> Pause
           </div>
         </div>
       )}

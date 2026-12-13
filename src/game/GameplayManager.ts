@@ -58,6 +58,7 @@ export interface GameplayManagerOptions {
   onHudSnapshot?: (snapshot: HudSnapshot) => void;
   onRunComplete?: (summary: RunSummary) => void;
   onPhaseChange?: (prev: GamePhase, next: GamePhase) => void;
+  onSubModalChange?: (modal: 'none' | 'chapters' | 'codex' | 'armory' | 'settings' | 'controls') => void;
 }
 
 interface ActivePopup {
@@ -71,8 +72,11 @@ interface ActivePopup {
 
 export const QA_AVAILABLE_STATES = [
   'title',
+  'chapter-select',
+  'codex',
   'scene-1a-feast',
   'scene-1a-hallway',
+  'scene-1a-almirah',
   'scene-1b-rubble',
   'scene-1b-qte',
   'scene-2-train',
@@ -106,6 +110,7 @@ export class GameplayManager {
   private readonly onHudSnapshot?: (snapshot: HudSnapshot) => void;
   private readonly onRunComplete?: (summary: RunSummary) => void;
   private readonly onPhaseChange?: (prev: GamePhase, next: GamePhase) => void;
+  private readonly onSubModalChange?: (modal: 'none' | 'chapters' | 'codex' | 'armory' | 'settings' | 'controls') => void;
 
   private save: SaveData;
   private controls: ControlSettings;
@@ -162,6 +167,7 @@ export class GameplayManager {
     this.onHudSnapshot = options.onHudSnapshot;
     this.onRunComplete = options.onRunComplete;
     this.onPhaseChange = options.onPhaseChange;
+    this.onSubModalChange = options.onSubModalChange;
 
     this.save = options.saveData ?? getDefaultSaveData();
     this.controls = { ...DEFAULT_CONTROL_SETTINGS, ...this.save.controls };
@@ -378,6 +384,7 @@ export class GameplayManager {
   async startChapter(chapterId: ChapterId, options?: { skipStoryAutoStart?: boolean }): Promise<void> {
     const seq = ++this.loadSeq;
     this.teardownActiveScene();
+    this.setPhase('loading');
 
     this.chapterId = chapterId;
     this.chapterCfg = getChapterById(chapterId);
@@ -1039,9 +1046,22 @@ export class GameplayManager {
 
   async applyTestState(name: string): Promise<{ state: string }> {
     this.setSeed(1337);
+    this.onSubModalChange?.('none');
 
     if (name === 'title') {
       await this.enterTitleScreen();
+      return { state: name };
+    }
+
+    if (name === 'chapter-select') {
+      await this.enterTitleScreen();
+      this.onSubModalChange?.('chapters');
+      return { state: name };
+    }
+
+    if (name === 'codex') {
+      await this.enterTitleScreen();
+      this.onSubModalChange?.('codex');
       return { state: name };
     }
 

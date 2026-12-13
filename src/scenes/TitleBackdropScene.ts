@@ -88,15 +88,15 @@ export class TitleBackdropScene implements IRailScene {
     }
     if (ruinsR.status === 'fulfilled') {
       const r = ruinsR.value;
-      r.root.position.set(0, 0, -30);
+      r.root.position.set(0, 0, -14);
       this.opaqueGroup.add(r.root);
       this.namedObjects.set('ruins', r.root);
       this.models.push(r);
     }
     if (trainR.status === 'fulfilled') {
       const t = trainR.value;
-      t.root.position.set(-26, 0.4, -36);
-      t.root.rotation.y = Math.PI * 0.5;
+      t.root.position.set(0, 3.08, -30);
+      t.root.rotation.y = 0;
       this.opaqueGroup.add(t.root);
       this.namedObjects.set('train', t.root);
       this.models.push(t);

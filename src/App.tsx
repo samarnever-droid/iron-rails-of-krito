@@ -88,6 +88,7 @@ export default function App() {
         }
       },
       onPhaseChange: (_p, next) => setPhase(next),
+      onSubModalChange: (modal) => setSub(modal),
     });
     gameRef.current = game;
     game.start().then(() => {

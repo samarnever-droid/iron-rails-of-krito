@@ -1,0 +1,557 @@
+{
+  "timestamp": "2026-12-13T13:13:08.118Z",
+  "consoleErrors": [],
+  "pageErrors": [],
+  "httpErrors": [],
+  "blankShots": [],
+  "playtest": {
+    "dialogueStartText": "In the wealthiest timber farmhouse along the canyon road, golden brass lantern l",
+    "dialogueNextText": "In the wealthiest timber farmhouse along the canyon road, golden brass lantern light spills across a warm harvest feast—Village Krito’",
+    "dialogueAdvanced": true,
+    "chapterSelectOpened": true,
+    "codexOpened": true,
+    "garrisonEnteredViaUi": true,
+    "garrisonPosBefore": {
+      "x": 0,
+      "y": 0,
+      "z": 22
+    },
+    "garrisonPosAfter": {
+      "x": 0,
+      "y": 0,
+      "z": 22
+    },
+    "garrisonMovedDistance": 0,
+    "garrisonMoved": false
+  },
+  "captures": [
+    {
+      "fileName": "01_title_screen.png",
+      "path": "/home/antigravity/Tit/artifacts/qa/01_title_screen.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 1102334,
+      "meanLuminance": 59.27,
+      "stdDev": 39.1,
+      "nonBlackRatio": 0.9796,
+      "isBlank": false,
+      "diagnostics": {
+        "phase": "title",
+        "chapterId": "scene_1a_krito_feast",
+        "fps": 20,
+        "qualityTier": "low",
+        "activeEntities": 1,
+        "vfxDrawCalls": 2,
+        "playerPos": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "cameraPos": {
+          "x": 0.9942575151298307,
+          "y": 7.301952268019924,
+          "z": 29.980982506318114
+        },
+        "loadedGlbs": [
+          "armored_train.glb",
+          "canyon_ruins.glb",
+          "gas_rig.glb",
+          "kreepa.glb"
+        ],
+        "calls": 284,
+        "triangles": 129028
+      },
+      "state": "title"
+    },
+    {
+      "fileName": "02_chapter_select.png",
+      "path": "/home/antigravity/Tit/artifacts/qa/02_chapter_select.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 629232,
+      "meanLuminance": 30.97,
+      "stdDev": 30.02,
+      "nonBlackRatio": 0.972,
+      "isBlank": false,
+      "diagnostics": {
+        "phase": "title",
+        "chapterId": "scene_1a_krito_feast",
+        "fps": 20,
+        "qualityTier": "low",
+        "activeEntities": 1,
+        "vfxDrawCalls": 2,
+        "playerPos": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "cameraPos": {
+          "x": 1.8768661119404892,
+          "y": 7.39053511387704,
+          "z": 29.93216870217085
+        },
+        "loadedGlbs": [
+          "armored_train.glb",
+          "canyon_ruins.glb",
+          "gas_rig.glb",
+          "kreepa.glb"
+        ],
+        "calls": 284,
+        "triangles": 129028
+      },
+      "state": "chapter-select"
+    },
+    {
+      "fileName": "03_codex.png",
+      "path": "/home/antigravity/Tit/artifacts/qa/03_codex.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 433150,
+      "meanLuminance": 27.23,
+      "stdDev": 30.65,
+      "nonBlackRatio": 0.9618,
+      "isBlank": false,
+      "diagnostics": {
+        "phase": "title",
+        "chapterId": "scene_1a_krito_feast",
+        "fps": 20,
+        "qualityTier": "low",
+        "activeEntities": 1,
+        "vfxDrawCalls": 2,
+        "playerPos": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "cameraPos": {
+          "x": 2.976956738972796,
+          "y": 7.49582396253076,
+          "z": 29.829009438503142
+        },
+        "loadedGlbs": [
+          "armored_train.glb",
+          "canyon_ruins.glb",
+          "gas_rig.glb",
+          "kreepa.glb"
+        ],
+        "calls": 280,
+        "triangles": 128908
+      },
+      "state": "codex"
+    },
+    {
+      "fileName": "04_scene1a_feast.png",
+      "path": "/home/antigravity/Tit/artifacts/qa/04_scene1a_feast.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 789627,
+      "meanLuminance": 80.76,
+      "stdDev": 49.84,
+      "nonBlackRatio": 0.8954,
+      "isBlank": false,
+      "diagnostics": {
+        "phase": "cutscene",
+        "chapterId": "scene_1a_krito_feast",
+        "fps": 20,
+        "qualityTier": "low",
+        "activeEntities": 1,
+        "vfxDrawCalls": 3,
+        "playerPos": {
+          "x": 0,
+          "y": 0,
+          "z": -2.2
+        },
+        "cameraPos": {
+          "x": -1.0770640511179548,
+          "y": 1.4652627772130071,
+          "z": 1.9
+        },
+        "loadedGlbs": [
+          "armored_train.glb",
+          "canyon_ruins.glb",
+          "dad.glb",
+          "dining_feast_props.glb",
+          "farmhouse_interior.glb",
+          "gas_rig.glb",
+          "kreepa.glb",
+          "mom.glb",
+          "titan_runner.glb",
+          "wooden_almirah.glb"
+        ],
+        "calls": 357,
+        "triangles": 174446
+      },
+      "state": "scene-1a-feast"
+    },
+    {
+      "fileName": "05_scene1a_hallway_almirah.png",
+      "path": "/home/antigravity/Tit/artifacts/qa/05_scene1a_hallway_almirah.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 725661,
+      "meanLuminance": 46.33,
+      "stdDev": 22.59,
+      "nonBlackRatio": 0.9837,
+      "isBlank": false,
+      "diagnostics": {
+        "phase": "playing",
+        "chapterId": "scene_1a_krito_feast",
+        "fps": 20,
+        "qualityTier": "low",
+        "activeEntities": 1,
+        "vfxDrawCalls": 5,
+        "playerPos": {
+          "x": 0.45,
+          "y": 0,
+          "z": -12.387734944619213
+        },
+        "cameraPos": {
+          "x": 0.31597660228496377,
+          "y": 1.996820186852057,
+          "z": -8.79630470677624
+        },
+        "loadedGlbs": [
+          "armored_train.glb",
+          "canyon_ruins.glb",
+          "dad.glb",
+          "dining_feast_props.glb",
+          "farmhouse_interior.glb",
+          "gas_rig.glb",
+          "kreepa.glb",
+          "mom.glb",
+          "titan_runner.glb",
+          "wooden_almirah.glb"
+        ],
+        "calls": 313,
+        "triangles": 160930
+      },
+      "state": "scene-1a-hallway"
+    },
+    {
+      "fileName": "06_scene1b_rubble_cannons.png",
+      "path": "/home/antigravity/Tit/artifacts/qa/06_scene1b_rubble_cannons.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 1057996,
+      "meanLuminance": 44.67,
+      "stdDev": 31.13,
+      "nonBlackRatio": 0.8804,
+      "isBlank": false,
+      "diagnostics": {
+        "phase": "cutscene",
+        "chapterId": "scene_1b_railway_rubble",
+        "fps": 20,
+        "qualityTier": "low",
+        "activeEntities": 1,
+        "vfxDrawCalls": 3,
+        "playerPos": {
+          "x": 0,
+          "y": 0,
+          "z": -2.2
+        },
+        "cameraPos": {
+          "x": 0.21169041870768232,
+          "y": 1.732563624247505,
+          "z": 3.4
+        },
+        "loadedGlbs": [
+          "ahil.glb",
+          "armored_train.glb",
+          "canyon_ruins.glb",
+          "dad.glb",
+          "dining_feast_props.glb",
+          "farmhouse_interior.glb",
+          "gas_rig.glb",
+          "general.glb",
+          "kreepa.glb",
+          "mom.glb",
+          "soldier.glb",
+          "titan_runner.glb",
+          "wooden_almirah.glb"
+        ],
+        "calls": 286,
+        "triangles": 165352
+      },
+      "state": "scene-1b-rubble"
+    },
+    {
+      "fileName": "07_scene1b_knife_qte.png",
+      "path": "/home/antigravity/Tit/artifacts/qa/07_scene1b_knife_qte.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 1232039,
+      "meanLuminance": 49.47,
+      "stdDev": 27.9,
+      "nonBlackRatio": 0.9701,
+      "isBlank": false,
+      "diagnostics": {
+        "phase": "qte",
+        "chapterId": "scene_1b_railway_rubble",
+        "fps": 20,
+        "qualityTier": "low",
+        "activeEntities": 1,
+        "vfxDrawCalls": 2,
+        "playerPos": {
+          "x": 0.05,
+          "y": 0,
+          "z": 0.05
+        },
+        "cameraPos": {
+          "x": -0.9457312042762213,
+          "y": 1.3357076921721664,
+          "z": 1.75
+        },
+        "loadedGlbs": [
+          "ahil.glb",
+          "armored_train.glb",
+          "canyon_ruins.glb",
+          "dad.glb",
+          "dining_feast_props.glb",
+          "farmhouse_interior.glb",
+          "gas_rig.glb",
+          "general.glb",
+          "kreepa.glb",
+          "mom.glb",
+          "soldier.glb",
+          "titan_runner.glb",
+          "wooden_almirah.glb"
+        ],
+        "calls": 276,
+        "triangles": 151920
+      },
+      "state": "scene-1b-qte"
+    },
+    {
+      "fileName": "08_scene2_armored_train.png",
+      "path": "/home/antigravity/Tit/artifacts/qa/08_scene2_armored_train.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 945659,
+      "meanLuminance": 31.99,
+      "stdDev": 29.3,
+      "nonBlackRatio": 0.8071,
+      "isBlank": false,
+      "diagnostics": {
+        "phase": "cutscene",
+        "chapterId": "scene_2_armored_train",
+        "fps": 20,
+        "qualityTier": "low",
+        "activeEntities": 1,
+        "vfxDrawCalls": 2,
+        "playerPos": {
+          "x": -0.8,
+          "y": 0,
+          "z": -1.15
+        },
+        "cameraPos": {
+          "x": -1.6513345490167777,
+          "y": 1.4693970091466448,
+          "z": -0.65
+        },
+        "loadedGlbs": [
+          "ahil.glb",
+          "armored_train.glb",
+          "canyon_ruins.glb",
+          "dad.glb",
+          "dining_feast_props.glb",
+          "farmhouse_interior.glb",
+          "gas_rig.glb",
+          "general.glb",
+          "kreepa.glb",
+          "mom.glb",
+          "soldier.glb",
+          "titan_runner.glb",
+          "wooden_almirah.glb"
+        ],
+        "calls": 280,
+        "triangles": 200950
+      },
+      "state": "scene-2-train"
+    },
+    {
+      "fileName": "09_scene3_garrison_flight.png",
+      "path": "/home/antigravity/Tit/artifacts/qa/09_scene3_garrison_flight.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 1252852,
+      "meanLuminance": 75.46,
+      "stdDev": 54.07,
+      "nonBlackRatio": 0.9974,
+      "isBlank": false,
+      "diagnostics": {
+        "phase": "playing",
+        "chapterId": "scene_3_garrison_yard",
+        "fps": 20,
+        "qualityTier": "low",
+        "activeEntities": 5,
+        "vfxDrawCalls": 9,
+        "playerPos": {
+          "x": -1.8439865027249471,
+          "y": 10.27585178550352,
+          "z": -10.859668733574775
+        },
+        "cameraPos": {
+          "x": 2.9469802556391924,
+          "y": 14.728638553556582,
+          "z": -3.720576414669466
+        },
+        "loadedGlbs": [
+          "ahil.glb",
+          "armored_train.glb",
+          "canyon_ruins.glb",
+          "dad.glb",
+          "dining_feast_props.glb",
+          "farmhouse_interior.glb",
+          "garrison_training_yard.glb",
+          "gas_rig.glb",
+          "general.glb",
+          "kreepa.glb",
+          "mom.glb",
+          "soldier.glb",
+          "titan_runner.glb",
+          "wooden_almirah.glb"
+        ],
+        "calls": 625,
+        "triangles": 218712
+      },
+      "state": "scene-3-training"
+    },
+    {
+      "fileName": "10_scene3_colossus_breach.png",
+      "path": "/home/antigravity/Tit/artifacts/qa/10_scene3_colossus_breach.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 1441890,
+      "meanLuminance": 58.68,
+      "stdDev": 33.41,
+      "nonBlackRatio": 0.997,
+      "isBlank": false,
+      "diagnostics": {
+        "phase": "playing",
+        "chapterId": "scene_3_garrison_yard",
+        "fps": 20,
+        "qualityTier": "low",
+        "activeEntities": 6,
+        "vfxDrawCalls": 5,
+        "playerPos": {
+          "x": -3.5970585324960256,
+          "y": 11.162795405053245,
+          "z": -68.2959294823333
+        },
+        "cameraPos": {
+          "x": -7.462251936338677,
+          "y": 13.435511981263899,
+          "z": -59.97757757288338
+        },
+        "loadedGlbs": [
+          "ahil.glb",
+          "armored_train.glb",
+          "canyon_ruins.glb",
+          "dad.glb",
+          "dining_feast_props.glb",
+          "farmhouse_interior.glb",
+          "garrison_training_yard.glb",
+          "gas_rig.glb",
+          "general.glb",
+          "kreepa.glb",
+          "mom.glb",
+          "soldier.glb",
+          "titan_colossus.glb",
+          "titan_runner.glb",
+          "wooden_almirah.glb"
+        ],
+        "calls": 526,
+        "triangles": 210172
+      },
+      "state": "scene-3-combat"
+    },
+    {
+      "fileName": "11_mobile_title.png",
+      "path": "/home/antigravity/Tit/artifacts/qa/11_mobile_title.png",
+      "width": 390,
+      "height": 844,
+      "bytes": 336658,
+      "meanLuminance": 69.65,
+      "stdDev": 43.41,
+      "nonBlackRatio": 0.9757,
+      "isBlank": false,
+      "diagnostics": {
+        "phase": "title",
+        "chapterId": "scene_1a_krito_feast",
+        "fps": 20,
+        "qualityTier": "low",
+        "activeEntities": 1,
+        "vfxDrawCalls": 2,
+        "playerPos": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "cameraPos": {
+          "x": 1.2150572898448468,
+          "y": 7.324353653335114,
+          "z": 29.971592861863417
+        },
+        "loadedGlbs": [
+          "armored_train.glb",
+          "canyon_ruins.glb",
+          "gas_rig.glb",
+          "kreepa.glb"
+        ],
+        "calls": 241,
+        "triangles": 125912
+      },
+      "state": "title-mobile",
+      "viewport": "390x844"
+    },
+    {
+      "fileName": "12_mobile_garrison.png",
+      "path": "/home/antigravity/Tit/artifacts/qa/12_mobile_garrison.png",
+      "width": 390,
+      "height": 844,
+      "bytes": 469175,
+      "meanLuminance": 75.84,
+      "stdDev": 53.66,
+      "nonBlackRatio": 0.9994,
+      "isBlank": false,
+      "diagnostics": {
+        "phase": "playing",
+        "chapterId": "scene_3_garrison_yard",
+        "fps": 20,
+        "qualityTier": "low",
+        "activeEntities": 5,
+        "vfxDrawCalls": 9,
+        "playerPos": {
+          "x": -1.8439865027249471,
+          "y": 10.27585178550352,
+          "z": -10.859668733574775
+        },
+        "cameraPos": {
+          "x": 2.921202482598403,
+          "y": 14.736783936609346,
+          "z": -3.7010114657723117
+        },
+        "loadedGlbs": [
+          "ahil.glb",
+          "armored_train.glb",
+          "canyon_ruins.glb",
+          "garrison_training_yard.glb",
+          "gas_rig.glb",
+          "kreepa.glb"
+        ],
+        "calls": 544,
+        "triangles": 203821
+      },
+      "state": "scene-3-training-mobile",
+      "viewport": "390x844"
+    }
+  ],
+  "summary": {
+    "totalShots": 12,
+    "blankCount": 0,
+    "consoleErrorCount": 0,
+    "pageErrorCount": 0,
+    "httpErrorCount": 0,
+    "pass": true
+  }
+}

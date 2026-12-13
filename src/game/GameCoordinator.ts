@@ -27,12 +27,15 @@ import type {
   VirtualAction,
 } from './types';
 
+export type AppSubModal = 'none' | 'chapters' | 'codex' | 'armory' | 'settings' | 'controls';
+
 export interface GameCoordinatorOptions {
   container: HTMLElement;
   saveData?: SaveData;
   onHudSnapshot?: (snapshot: HudSnapshot) => void;
   onRunComplete?: (summary: RunSummary) => void;
   onPhaseChange?: (prev: GamePhase, next: GamePhase) => void;
+  onSubModalChange?: (modal: AppSubModal) => void;
 }
 
 /**
@@ -109,6 +112,7 @@ export class GameCoordinator {
       onHudSnapshot: options.onHudSnapshot,
       onRunComplete: options.onRunComplete,
       onPhaseChange: options.onPhaseChange,
+      onSubModalChange: options.onSubModalChange,
     });
 
     this.loop = new GameLoop(
@@ -134,7 +138,7 @@ export class GameCoordinator {
         qualityTier: this.pipeline.gpuProfile.recommendedTier,
         activeEntities: this.gameplay.getActiveEntityCount(),
         vfxDrawCalls: this.vfx.getActiveDrawCalls(),
-        playerPos: { x: 0, y: 0, z: 0 },
+        playerPos: { ...this.gameplay.player.pos },
         cameraPos: {
           x: this.camera.position.x,
           y: this.camera.position.y,

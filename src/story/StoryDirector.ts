@@ -537,6 +537,29 @@ export class StoryDirector {
   skipScene(): void {
     if (!this.script || this.mode === 'idle' || this.mode === 'complete') return;
 
+    // If this chapter has an upcoming gameplay_gate (e.g. Scene 3 Southern Garrison intro dialogue
+    // leading into playable Gas Rig Training Yard), skip ONLY the intro dialogue/cinema straight
+    // into playable gameplay instead of finishing the entire chapter as a victory!
+    const nextGateIdx = this.script.steps.findIndex(
+      (step, idx) => idx >= Math.max(0, this.stepIndex) && step.kind === 'gameplay_gate',
+    );
+    if (nextGateIdx >= 0 && this.mode !== 'gameplay_wait') {
+      this.beats.cancel();
+      this.clearCalloutQueue();
+      this.clearDialogueOverlay();
+
+      const fromIdx = Math.max(0, this.stepIndex);
+      for (let i = fromIdx; i < nextGateIdx; i++) {
+        const skippedStep = this.script.steps[i];
+        if (skippedStep.flagsOnEnter) this.applyFlagPatch(skippedStep.flagsOnEnter);
+        if (skippedStep.flagsOnExit) this.applyFlagPatch(skippedStep.flagsOnExit);
+      }
+
+      this.letterboxWeight = 0;
+      this.enterStep(nextGateIdx);
+      return;
+    }
+
     this.beats.cancel();
     this.clearCalloutQueue();
     this.clearDialogueOverlay();

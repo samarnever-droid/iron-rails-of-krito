@@ -702,6 +702,76 @@ test('stepHallwaySprint advances Kreepa down 28m hallway, dodges beams, and reac
   assert.equal(reached, true, `expected Kreepa to reach dive zone z<=-21.5, ended at z=${pos.z}`);
 });
 
+test('stepHallwaySprint never wedges behind fallen beams on pure W+Shift and allows Space jumping over beams', async () => {
+  const { stepHallwaySprint } = await import('./physics');
+
+  // 1. Holding ONLY W+Shift (no A/D dodge) against alternating AND full-width fallen beams still reaches 100%!
+  const obstacles = [
+    { id: 'beam_0', z: -10.5, minX: -1.85, maxX: -0.05, fallen: true },
+    { id: 'beam_1', z: -16.5, minX: 0.05, maxX: 1.85, fallen: true },
+    { id: 'beam_full', z: -19.5, minX: -1.85, maxX: 1.85, fallen: true },
+  ];
+  let pos = { x: 0, y: 0, z: -2.2 };
+  let vel = { x: 0, y: 0, z: 0 };
+  let stumble = 0;
+  let reached = false;
+  for (let i = 0; i < 360; i++) {
+    const res = stepHallwaySprint({
+      pos,
+      vel,
+      moveForward: 1,
+      moveRight: 0,
+      sprintHeld: true,
+      stumbleTimer: stumble,
+      obstacles,
+      halfWidth: 1.85,
+      startZ: -1.6,
+      diveTriggerZ: -21.5,
+      endZ: -23.6,
+      dt: 1 / 60,
+    });
+    pos = res.pos;
+    vel = res.vel;
+    stumble = res.stumbleTimer;
+    if (res.reachedDiveZone) {
+      reached = true;
+      break;
+    }
+  }
+  assert.equal(reached, true, `expected pure W+Shift to never wedge behind beams, ended at z=${pos.z}`);
+
+  // 2. Pressing Space cleanly vaults over a fallen beam directly in Kreepa's lane with zero stumble
+  const vaultObs = [{ id: 'beam_vault', z: -10.5, minX: -1.85, maxX: 1.85, fallen: true }];
+  let vPos = { x: 0, y: 0, z: -8.6 };
+  let vVel = { x: 0, y: 0, z: -10.0 };
+  let vHit: string | null = null;
+  let peakY = 0;
+  for (let i = 0; i < 45; i++) {
+    const res = stepHallwaySprint({
+      pos: vPos,
+      vel: vVel,
+      moveForward: 1,
+      moveRight: 0,
+      sprintHeld: true,
+      jumpPressed: i === 0,
+      stumbleTimer: 0,
+      obstacles: vaultObs,
+      halfWidth: 1.85,
+      startZ: -1.6,
+      diveTriggerZ: -21.5,
+      endZ: -23.6,
+      dt: 1 / 60,
+    });
+    vPos = res.pos;
+    vVel = res.vel;
+    peakY = Math.max(peakY, vPos.y);
+    if (res.hitBeamId) vHit = res.hitBeamId;
+  }
+  assert.ok(peakY > 0.8, `expected Space jump peak > 0.8m, got ${peakY}`);
+  assert.equal(vHit, null, 'expected Space jump to vault cleanly over fallen beam without stumbling');
+  assert.ok(vPos.z < -11.5, `expected Kreepa past z=-11.5 after vault, got z=${vPos.z}`);
+});
+
 test('selectGrappleCandidate separates left and right anchors cleanly within range', async () => {
   const { selectGrappleCandidate } = await import('./physics');
   const candidates = [

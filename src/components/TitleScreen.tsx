@@ -89,13 +89,46 @@ export function TitleScreen({
     onBeginStory();
   };
 
+  const secondaryItems = [
+    {
+      testId: 'open-chapters-btn',
+      label: 'Chapter Select',
+      icon: <ChaptersIcon className="w-3.5 h-3.5 text-[#E89B3C]" />,
+      onClick: onOpenChapterSelect,
+    },
+    {
+      testId: 'open-codex-btn',
+      label: 'Codex & Lore',
+      icon: <CodexIcon className="w-3.5 h-3.5 text-[#C79A54]" />,
+      onClick: onOpenCodex,
+    },
+    {
+      testId: 'open-armory-btn',
+      label: 'Armory',
+      icon: <ForgeIcon className="w-3.5 h-3.5 text-[#E3C27A]" />,
+      onClick: onOpenArmory,
+    },
+    {
+      testId: 'open-controls-btn',
+      label: 'Controls',
+      icon: <ControlsIcon className="w-3.5 h-3.5 text-[#6D9BB5]" />,
+      onClick: onOpenControls,
+    },
+    {
+      testId: 'open-settings-btn',
+      label: 'Settings',
+      icon: <SettingsIcon className="w-3.5 h-3.5 text-[#C8D1D8]" />,
+      onClick: onOpenSettings,
+    },
+  ];
+
   return (
     <div
       data-testid="title-screen"
       onPointerMove={handlePointerMove}
-      className="fixed inset-0 z-20 flex flex-col justify-between overflow-hidden select-none bg-[#0E1115]"
+      className="fixed inset-0 z-20 flex flex-col justify-between overflow-hidden select-none bg-[#0B0D10]"
     >
-      {/* Full-Bleed Painterly Key Art Backdrop with subtle parallax (never hides Kreepa or Railway Cannon) */}
+      {/* Full-Bleed Painterly Key Art Backdrop with subtle parallax */}
       <div className="absolute inset-0 pointer-events-none overflow-hidden">
         <img
           src={TITLE_KEYART_URL}
@@ -110,12 +143,12 @@ export function TitleScreen({
           }
         />
 
-        {/* Upper-left storm-sky scrim for razor-sharp title typography + bottom command rail scrim */}
+        {/* Upper-left storm-sky scrim + open lower-edge atmospheric ink-wash */}
         <div
           className="absolute inset-0"
           style={{
             background:
-              'linear-gradient(180deg, rgba(10, 13, 17, 0.78) 0%, rgba(10, 13, 17, 0.14) 24%, rgba(10, 13, 17, 0.04) 60%, rgba(10, 13, 17, 0.90) 90%, rgba(7, 9, 12, 0.97) 100%)',
+              'linear-gradient(180deg, rgba(8, 10, 13, 0.78) 0%, rgba(11, 13, 16, 0.14) 24%, rgba(11, 13, 16, 0.04) 58%, rgba(8, 10, 13, 0.86) 86%, rgba(7, 9, 12, 0.97) 100%)',
           }}
         />
         <div
@@ -147,22 +180,22 @@ export function TitleScreen({
           ))}
       </div>
 
-      {/* TOP BAR: Compact Engraved Title Lockup (top-left storm sky) + Compact Audio/Rank Strip (top-right) */}
-      <header className="relative z-10 flex items-start justify-between gap-3 px-4 pt-3.5 sm:px-8 sm:pt-6 pointer-events-none">
+      {/* TOP BAR: Engraved Title Lockup (top-left) + Borderless Etched Rank & Audio (top-right) */}
+      <header className="relative z-10 flex items-start justify-between gap-3 px-4 pt-4 sm:px-8 sm:pt-6 pointer-events-none">
         <div className="pointer-events-auto max-w-[78vw] sm:max-w-none">
           <IronRailsLockup />
         </div>
 
-        <div className="pointer-events-auto flex items-center gap-2 shrink-0">
-          {/* Compact Garrison Ledger Badge (desktop/tablet) */}
-          <div className="hidden md:flex items-center gap-2.5 px-3 py-1.5 iron-plate rounded-[2px] text-xs">
-            <span className="text-[#B3A797] font-medium">{rank.title}</span>
-            <span className="h-3 w-[1px] bg-[#3B444E]" aria-hidden="true" />
-            <span className="font-mono-num font-bold text-[#E89B3C]">{save.merit}</span>
-            <span className="text-[10px] tracking-[0.14em] uppercase text-[#777B80]">MERIT</span>
+        <div className="pointer-events-auto flex items-center gap-3 shrink-0 topright-inkwash pl-6 pb-3 pt-0.5">
+          {/* Etched Borderless Garrison Ledger Readout */}
+          <div className="hidden md:flex items-center gap-2.5 text-xs hud-text-shadow">
+            <span className="font-display tracking-[0.1em] uppercase text-[#BFB2A0]">{rank.title}</span>
+            <span className="text-[#C79A54] text-[9px]" aria-hidden="true">◆</span>
+            <span className="font-mono-num font-bold text-[#E3C27A]">{save.merit}</span>
+            <span className="text-[10px] font-display tracking-[0.16em] uppercase text-[#BFB2A0]">MERIT</span>
           </div>
 
-          {/* Audio Unlock / Mute Control */}
+          {/* Minimal Brass Sound Medallion */}
           {onToggleMute && (
             <button
               type="button"
@@ -171,9 +204,9 @@ export function TitleScreen({
                 onToggleMute();
               }}
               aria-label={muted ? 'Unmute audio' : 'Mute audio'}
-              className="forged-btn px-2.5 py-2 text-[11px] font-semibold tracking-wider uppercase min-h-[40px]"
+              className="forged-ghost-brass px-3 py-2 text-[10.5px] font-display font-semibold tracking-[0.14em] uppercase min-h-[38px]"
             >
-              <MuteIcon muted={muted} className="w-4 h-4" />
+              <MuteIcon muted={muted} className="w-3.5 h-3.5" />
               <span className="hidden sm:inline text-[#EDE2D0]">
                 {muted ? 'MUTED' : audioUnlocked ? 'AUDIO ON' : 'SOUND'}
               </span>
@@ -182,20 +215,20 @@ export function TitleScreen({
         </div>
       </header>
 
-      {/* BOTTOM COMMAND RAIL: Leaves full 16:9 hero art completely unobstructed in the center */}
+      {/* BOTTOM COMMAND DECK: Open Floating Ink-Wash Strip (ZERO heavy slate box!) */}
       <footer
-        className="relative z-10 px-4 pb-4 sm:px-8 sm:pb-6 pointer-events-none"
-        style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}
+        className="relative z-10 dialogue-inkwash pt-10 px-4 pb-4 sm:px-8 sm:pb-6 pointer-events-none"
+        style={{ paddingBottom: 'max(1.1rem, env(safe-area-inset-bottom))' }}
       >
-        <div className="pointer-events-auto max-w-6xl mx-auto flex flex-col gap-2.5">
-          {/* Concise active chapter cue + audio unlock indicator */}
-          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#B3A797] px-0.5">
+        <div className="pointer-events-auto max-w-6xl mx-auto flex flex-col gap-3">
+          {/* Concise Active Chapter Cue + Audio Unlock Status */}
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#BFB2A0] px-0.5">
             <div className="flex items-center gap-2 min-w-0">
-              <span className="inline-block w-1.5 h-1.5 bg-[#E89B3C] rotate-45 shrink-0" aria-hidden="true" />
-              <span className="font-semibold uppercase tracking-[0.14em] text-[#E3A84B] shrink-0">
+              <span className="inline-block w-1.5 h-1.5 bg-[#E3C27A] rotate-45 shrink-0" aria-hidden="true" />
+              <span className="font-display font-semibold uppercase tracking-[0.16em] text-[#E3C27A] shrink-0 hud-text-shadow">
                 {selectedChapter.actLabel}
               </span>
-              <span className="text-[#777B80]" aria-hidden="true">
+              <span className="text-[#C79A54]/70" aria-hidden="true">
                 /
               </span>
               <span className="truncate text-[#EDE2D0] font-medium hud-text-shadow">
@@ -206,11 +239,11 @@ export function TitleScreen({
             <button
               type="button"
               onClick={() => onUnlockAudio?.()}
-              className="hidden sm:inline-flex items-center gap-2 text-[11px] tracking-[0.12em] uppercase text-[#B3A797] hover:text-[#EDE2D0] cursor-pointer"
+              className="hidden sm:inline-flex items-center gap-2 bg-transparent border-0 text-[10.5px] font-display tracking-[0.14em] uppercase text-[#BFB2A0] hover:text-[#EDE2D0] cursor-pointer hud-text-shadow"
             >
               <span
-                className={`w-1.5 h-1.5 rounded-full ${
-                  muted ? 'bg-[#A82A24]' : audioUnlocked ? 'bg-[#E89B3C]' : 'bg-[#6D9BB5]'
+                className={`w-1.5 h-1.5 rotate-45 ${
+                  muted ? 'bg-[#B83324]' : audioUnlocked ? 'bg-[#E3C27A]' : 'bg-[#6D9BB5]'
                 }`}
               />
               <span>
@@ -223,15 +256,17 @@ export function TitleScreen({
             </button>
           </div>
 
-          {/* Primary + Secondary Forged Navigation Bar */}
-          <div className="iron-panel rounded-[2px] p-2 sm:p-2.5 flex flex-col lg:flex-row lg:items-center gap-2">
-            {/* Primary Story Action */}
-            <div className="flex items-stretch gap-2 shrink-0">
+          <div className="h-[1px] w-full brass-hairline opacity-75" aria-hidden="true" />
+
+          {/* Primary Forged-Copper CTA + Open Typographic Navigation Links */}
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pt-0.5">
+            {/* Primary Story CTA */}
+            <div className="flex items-stretch gap-2.5 shrink-0">
               <button
                 type="button"
                 data-testid="begin-story-btn"
                 onClick={handlePrimaryStart}
-                className="forged-btn-primary flex-1 lg:flex-none px-5 sm:px-7 py-3 min-h-[48px] font-display text-sm sm:text-[15px] font-bold tracking-[0.1em] uppercase whitespace-nowrap"
+                className="forged-cta flex-1 lg:flex-none px-6 sm:px-8 py-3 min-h-[48px] font-display text-sm sm:text-[15px] font-bold tracking-[0.12em] uppercase whitespace-nowrap"
               >
                 <CrossedBladesIcon className="w-4 h-4" />
                 <span>{hasStoryProgress ? 'Continue Act I' : 'Begin Act I Story'}</span>
@@ -244,7 +279,7 @@ export function TitleScreen({
                     onUnlockAudio?.();
                     onBeginStory();
                   }}
-                  className="forged-btn-brass px-3.5 py-3 min-h-[48px] text-xs font-semibold tracking-[0.08em] uppercase whitespace-nowrap"
+                  className="forged-ghost-brass px-3.5 py-3 min-h-[48px] font-display text-xs font-semibold tracking-[0.12em] uppercase whitespace-nowrap"
                   title="Start from Scene 1A: Village Krito"
                 >
                   Scene 1A
@@ -252,77 +287,37 @@ export function TitleScreen({
               )}
             </div>
 
-            <div className="hidden lg:block w-[1px] h-8 bg-[#3B444E]/80 mx-1" aria-hidden="true" />
-
-            {/* Secondary Menu Buttons */}
+            {/* Secondary Typographic Nav Links with Brass Diamond Separators */}
             <nav
               aria-label="Main Menu"
-              className="grid grid-cols-2 sm:grid-cols-5 lg:flex lg:flex-1 lg:items-center gap-1.5 sm:gap-2"
+              className="grid grid-cols-2 sm:grid-cols-5 lg:flex lg:items-center gap-x-2 gap-y-1.5"
             >
-              <button
-                type="button"
-                data-testid="open-chapters-btn"
-                onClick={() => {
-                  onUnlockAudio?.();
-                  onOpenChapterSelect();
-                }}
-                className="forged-btn lg:flex-1 px-3 py-2.5 min-h-[44px] text-xs font-semibold tracking-[0.08em] uppercase whitespace-nowrap"
-              >
-                <ChaptersIcon className="w-3.5 h-3.5 text-[#E89B3C]" />
-                <span>Chapter Select</span>
-              </button>
-
-              <button
-                type="button"
-                data-testid="open-codex-btn"
-                onClick={() => {
-                  onUnlockAudio?.();
-                  onOpenCodex();
-                }}
-                className="forged-btn lg:flex-1 px-3 py-2.5 min-h-[44px] text-xs font-semibold tracking-[0.08em] uppercase whitespace-nowrap"
-              >
-                <CodexIcon className="w-3.5 h-3.5 text-[#B38A4C]" />
-                <span>Codex & Lore</span>
-              </button>
-
-              <button
-                type="button"
-                data-testid="open-armory-btn"
-                onClick={() => {
-                  onUnlockAudio?.();
-                  onOpenArmory();
-                }}
-                className="forged-btn lg:flex-1 px-3 py-2.5 min-h-[44px] text-xs font-semibold tracking-[0.08em] uppercase whitespace-nowrap"
-              >
-                <ForgeIcon className="w-3.5 h-3.5 text-[#E3A84B]" />
-                <span>Armory</span>
-              </button>
-
-              <button
-                type="button"
-                data-testid="open-controls-btn"
-                onClick={() => {
-                  onUnlockAudio?.();
-                  onOpenControls();
-                }}
-                className="forged-btn lg:flex-1 px-3 py-2.5 min-h-[44px] text-xs font-semibold tracking-[0.08em] uppercase whitespace-nowrap"
-              >
-                <ControlsIcon className="w-3.5 h-3.5 text-[#6D9BB5]" />
-                <span>Controls</span>
-              </button>
-
-              <button
-                type="button"
-                data-testid="open-settings-btn"
-                onClick={() => {
-                  onUnlockAudio?.();
-                  onOpenSettings();
-                }}
-                className="forged-btn col-span-2 sm:col-span-1 lg:flex-1 px-3 py-2.5 min-h-[44px] text-xs font-semibold tracking-[0.08em] uppercase whitespace-nowrap"
-              >
-                <SettingsIcon className="w-3.5 h-3.5 text-[#C8D1D8]" />
-                <span>Settings</span>
-              </button>
+              {secondaryItems.map((item, idx) => (
+                <React.Fragment key={item.testId}>
+                  {idx > 0 && (
+                    <span
+                      aria-hidden="true"
+                      className="hidden lg:inline-block text-[#C79A54]/70 text-[9px] px-1 select-none"
+                    >
+                      ◆
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    data-testid={item.testId}
+                    onClick={() => {
+                      onUnlockAudio?.();
+                      item.onClick();
+                    }}
+                    className={`group relative inline-flex items-center justify-center gap-2 px-3 py-2.5 min-h-[42px] bg-[#0B0D10]/45 lg:bg-transparent border border-[#C79A54]/25 lg:border-0 lg:border-b lg:border-transparent hover:border-[#E3C27A] text-[#EDE2D0]/90 hover:text-[#FFF3D6] font-display text-[11px] sm:text-xs font-semibold tracking-[0.12em] uppercase whitespace-nowrap cursor-pointer transition-all hud-text-shadow ${
+                      idx === secondaryItems.length - 1 ? 'col-span-2 sm:col-span-1' : ''
+                    }`}
+                  >
+                    {item.icon}
+                    <span>{item.label}</span>
+                  </button>
+                </React.Fragment>
+              ))}
             </nav>
           </div>
         </div>

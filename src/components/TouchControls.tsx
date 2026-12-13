@@ -155,20 +155,20 @@ export function TouchControls({
         }}
         onLostPointerCapture={() => releaseStick()}
         style={{ touchAction: 'none' }}
-        className="pointer-events-auto relative w-[110px] h-[110px] rounded-full bg-[#0E1115]/78 border-2 border-[#B38A4C]/55 shadow-[0_6px_22px_rgba(7,9,12,0.75)] flex items-center justify-center"
+        className="pointer-events-auto relative w-[110px] h-[110px] rounded-full bg-[#0B0D10]/82 border-2 border-[#C79A54]/65 shadow-[0_6px_22px_rgba(4,5,7,0.85)] flex items-center justify-center"
       >
         <div
           aria-hidden="true"
-          className="absolute inset-2.5 rounded-full border border-[#3B444E]/70"
+          className="absolute inset-2.5 rounded-full border border-[#C79A54]/25"
         />
-        <span aria-hidden="true" className="absolute top-2 text-[9px] font-bold text-[#777B80]">
+        <span aria-hidden="true" className="absolute top-2 text-[9px] font-bold text-[#BFB2A0]">
           ▲
         </span>
-        <span aria-hidden="true" className="absolute bottom-2 text-[9px] font-bold text-[#777B80]">
+        <span aria-hidden="true" className="absolute bottom-2 text-[9px] font-bold text-[#BFB2A0]">
           ▼
         </span>
         <div
-          className="w-11 h-11 rounded-full border-2 border-[#E89B3C] bg-gradient-to-b from-[#2B3340] to-[#141920] shadow-[0_3px_10px_rgba(7,9,12,0.85)]"
+          className="w-11 h-11 rounded-full border-2 border-[#E3C27A] bg-gradient-to-b from-[#2B251D] to-[#14181E] shadow-[0_3px_10px_rgba(7,9,12,0.85)]"
           style={{
             transform: `translate3d(${stickKnob.x.toFixed(1)}px, ${stickKnob.y.toFixed(1)}px, 0)`,
           }}

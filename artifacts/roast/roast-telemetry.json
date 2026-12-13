@@ -1,0 +1,434 @@
+{
+  "startedAt": "2026-12-13T14:05:52.460Z",
+  "consoleErrors": [],
+  "pageErrors": [],
+  "failedRequests": [],
+  "domAudits": {
+    "title_screen": {
+      "viewport": {
+        "w": 1280,
+        "h": 720
+      },
+      "objRect": null,
+      "beatRect": null,
+      "bannerRect": null,
+      "bossRect": null,
+      "skipRect": null,
+      "pauseRect": null,
+      "dialogueRect": null,
+      "overlaps": {
+        "beatVsObjective": false,
+        "bannerVsObjective": false,
+        "beatVsBanner": false,
+        "skipVsPause": false
+      },
+      "topRightEls": [
+        {
+          "tag": "BUTTON",
+          "text": "SOUND",
+          "ariaLabel": "Mute audio",
+          "rect": {
+            "x": 1156,
+            "y": 26,
+            "w": 92,
+            "h": 38,
+            "right": 1248,
+            "bottom": 64
+          }
+        }
+      ]
+    },
+    "scene1a_dialogue": {
+      "viewport": {
+        "w": 1280,
+        "h": 720
+      },
+      "objRect": null,
+      "beatRect": null,
+      "bannerRect": {
+        "x": 357,
+        "y": 10,
+        "w": 379,
+        "h": 30,
+        "right": 736,
+        "bottom": 40
+      },
+      "bossRect": null,
+      "skipRect": {
+        "x": 1141,
+        "y": 12,
+        "w": 99,
+        "h": 26,
+        "right": 1240,
+        "bottom": 37
+      },
+      "pauseRect": {
+        "x": 1232,
+        "y": 10,
+        "w": 36,
+        "h": 36,
+        "right": 1268,
+        "bottom": 46
+      },
+      "dialogueRect": {
+        "x": 0,
+        "y": 483,
+        "w": 1280,
+        "h": 220,
+        "right": 1280,
+        "bottom": 703
+      },
+      "overlaps": {
+        "beatVsObjective": false,
+        "bannerVsObjective": false,
+        "beatVsBanner": false,
+        "skipVsPause": true
+      },
+      "topRightEls": [
+        {
+          "tag": "BUTTON",
+          "text": "",
+          "ariaLabel": "Mute audio",
+          "rect": {
+            "x": 1081,
+            "y": 10,
+            "w": 36,
+            "h": 36,
+            "right": 1117,
+            "bottom": 46
+          }
+        },
+        {
+          "tag": "BUTTON",
+          "text": "PAD",
+          "ariaLabel": "Toggle touch pad controls",
+          "rect": {
+            "x": 1123,
+            "y": 10,
+            "w": 61,
+            "h": 36,
+            "right": 1184,
+            "bottom": 46
+          }
+        },
+        {
+          "tag": "BUTTON",
+          "text": "",
+          "ariaLabel": "Restart scene",
+          "rect": {
+            "x": 1190,
+            "y": 10,
+            "w": 36,
+            "h": 36,
+            "right": 1226,
+            "bottom": 46
+          }
+        },
+        {
+          "tag": "BUTTON",
+          "text": "",
+          "ariaLabel": "Pause game",
+          "rect": {
+            "x": 1232,
+            "y": 10,
+            "w": 36,
+            "h": 36,
+            "right": 1268,
+            "bottom": 46
+          }
+        },
+        {
+          "tag": "BUTTON",
+          "text": "◆Skip Scene",
+          "ariaLabel": "",
+          "rect": {
+            "x": 1141,
+            "y": 12,
+            "w": 99,
+            "h": 26,
+            "right": 1240,
+            "bottom": 37
+          }
+        }
+      ]
+    },
+    "scene1a_knife_hide": {
+      "viewport": {
+        "w": 1280,
+        "h": 720
+      },
+      "objRect": {
+        "x": 32,
+        "y": 12,
+        "w": 266,
+        "h": 52,
+        "right": 298,
+        "bottom": 64
+      },
+      "beatRect": {
+        "x": 584,
+        "y": 403,
+        "w": 240,
+        "h": 159,
+        "right": 824,
+        "bottom": 562
+      },
+      "bannerRect": null,
+      "bossRect": null,
+      "skipRect": null,
+      "pauseRect": {
+        "x": 1232,
+        "y": 10,
+        "w": 36,
+        "h": 36,
+        "right": 1268,
+        "bottom": 46
+      },
+      "dialogueRect": null,
+      "overlaps": {
+        "beatVsObjective": false,
+        "bannerVsObjective": false,
+        "beatVsBanner": false,
+        "skipVsPause": false
+      },
+      "topRightEls": [
+        {
+          "tag": "BUTTON",
+          "text": "",
+          "ariaLabel": "Mute audio",
+          "rect": {
+            "x": 1081,
+            "y": 10,
+            "w": 36,
+            "h": 36,
+            "right": 1117,
+            "bottom": 46
+          }
+        },
+        {
+          "tag": "BUTTON",
+          "text": "PAD",
+          "ariaLabel": "Toggle touch pad controls",
+          "rect": {
+            "x": 1123,
+            "y": 10,
+            "w": 61,
+            "h": 36,
+            "right": 1184,
+            "bottom": 46
+          }
+        },
+        {
+          "tag": "BUTTON",
+          "text": "",
+          "ariaLabel": "Restart scene",
+          "rect": {
+            "x": 1190,
+            "y": 10,
+            "w": 36,
+            "h": 36,
+            "right": 1226,
+            "bottom": 46
+          }
+        },
+        {
+          "tag": "BUTTON",
+          "text": "",
+          "ariaLabel": "Pause game",
+          "rect": {
+            "x": 1232,
+            "y": 10,
+            "w": 36,
+            "h": 36,
+            "right": 1268,
+            "bottom": 46
+          }
+        }
+      ]
+    },
+    "scene3_live_start": {
+      "viewport": {
+        "w": 1280,
+        "h": 720
+      },
+      "objRect": {
+        "x": 32,
+        "y": 33,
+        "w": 266,
+        "h": 180,
+        "right": 298,
+        "bottom": 213
+      },
+      "beatRect": null,
+      "bannerRect": {
+        "x": 475,
+        "y": 10,
+        "w": 440,
+        "h": 46,
+        "right": 915,
+        "bottom": 56
+      },
+      "bossRect": null,
+      "skipRect": null,
+      "pauseRect": {
+        "x": 1232,
+        "y": 10,
+        "w": 36,
+        "h": 36,
+        "right": 1268,
+        "bottom": 46
+      },
+      "dialogueRect": null,
+      "overlaps": {
+        "beatVsObjective": false,
+        "bannerVsObjective": false,
+        "beatVsBanner": false,
+        "skipVsPause": false
+      },
+      "topRightEls": [
+        {
+          "tag": "BUTTON",
+          "text": "",
+          "ariaLabel": "Mute audio",
+          "rect": {
+            "x": 1081,
+            "y": 10,
+            "w": 36,
+            "h": 36,
+            "right": 1117,
+            "bottom": 46
+          }
+        },
+        {
+          "tag": "BUTTON",
+          "text": "PAD",
+          "ariaLabel": "Toggle touch pad controls",
+          "rect": {
+            "x": 1123,
+            "y": 10,
+            "w": 61,
+            "h": 36,
+            "right": 1184,
+            "bottom": 46
+          }
+        },
+        {
+          "tag": "BUTTON",
+          "text": "",
+          "ariaLabel": "Restart scene",
+          "rect": {
+            "x": 1190,
+            "y": 10,
+            "w": 36,
+            "h": 36,
+            "right": 1226,
+            "bottom": 46
+          }
+        },
+        {
+          "tag": "BUTTON",
+          "text": "",
+          "ariaLabel": "Pause game",
+          "rect": {
+            "x": 1232,
+            "y": 10,
+            "w": 36,
+            "h": 36,
+            "right": 1268,
+            "bottom": 46
+          }
+        },
+        {
+          "tag": "DIV",
+          "text": "S",
+          "ariaLabel": "Tactical radar",
+          "rect": {
+            "x": 1178,
+            "y": 56,
+            "w": 90,
+            "h": 90,
+            "right": 1268,
+            "bottom": 146
+          }
+        },
+        {
+          "tag": "SPAN",
+          "text": "S",
+          "ariaLabel": "",
+          "rect": {
+            "x": 1216,
+            "y": 51,
+            "w": 13,
+            "h": 12,
+            "right": 1230,
+            "bottom": 63
+          }
+        }
+      ]
+    }
+  },
+  "hallwaySprintTelemetry": [],
+  "scene1AFindings": {
+    "linesAdvanced": 37,
+    "knifeHidePlayed": true,
+    "hallwayReached": false
+  },
+  "scene1BFindings": {
+    "qte1BPlayed": false,
+    "transitionedToScene2": false
+  },
+  "scene2Findings": {
+    "skirtChecked": false,
+    "transitionedToScene3": false
+  },
+  "scene3SkipBug": {
+    "clickedSkip": true,
+    "resultingPhase": "victory",
+    "chapterId": "scene_3_garrison_yard"
+  },
+  "scene3GameplayTelemetry": {
+    "error": "page.screenshot: Target page, context or browser has been closed\nCall log:\n  - taking page screenshot\n    - disabled all CSS animations\n  - waiting for fonts to load...\n  - fonts loaded\n"
+  },
+  "mobileAudits": {
+    "error": "browserContext.newPage: Target page, context or browser has been closed\nBrowser logs:\n\n<launching> /usr/bin/google-chrome --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsUpgrades,HttpsFirstBalancedModeAutoEnable,LensOverlay,MediaRouter,PaintHolding,SuppressFullscreenFromUnfocusedView,ThirdPartyStoragePartitioning,AvoidCorsURLLoaderRestartOnRedirect,TcpPortRandomizationWin,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,PreconnectToSearch,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --optimization-guide-performance-class=8 --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --enable-unsafe-swiftshader --edge-skip-compat-layer-relaunch --disable-stack-profiler --disable-infobars --disable-sync --do-not-de-elevate --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --use-gl=angle --use-angle=swiftshader --enable-webgl --enable-unsafe-swiftshader --ignore-gpu-blocklist --no-sandbox --disable-dev-shm-usage --user-data-dir=/tmp/playwright_chromiumdev_profile-6hrpqb --remote-debugging-pipe --no-startup-window\n<launched> pid=109222\n[pid=109222][err] [109222:109245:1213/140552.644363:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are \"tcp\" and on UNIX \"unix\")\n[pid=109222][err] [109222:109245:1213/140552.652493:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are \"tcp\" and on UNIX \"unix\")\n[pid=109222][err] [109222:109245:1213/140552.652526:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are \"tcp\" and on UNIX \"unix\")\n[pid=109222][err] [109222:109251:1213/140552.660878:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are \"tcp\" and on UNIX \"unix\")\n[pid=109222][err] [109222:109251:1213/140552.660908:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are \"tcp\" and on UNIX \"unix\")\n[pid=109222][err] [109222:109251:1213/140552.660917:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are \"tcp\" and on UNIX \"unix\")\n[pid=109222][err] [109222:109245:1213/140552.736661:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are \"tcp\" and on UNIX \"unix\")\n[pid=109222][err] [109222:109222:1213/140552.781893:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: \n[pid=109222][err] [109222:109245:1213/140552.782513:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are \"tcp\" and on UNIX \"unix\")\n[pid=109222][err] [109222:109222:1213/140552.782902:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: \n[pid=109222][err] [109222:109245:1213/140552.783213:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are \"tcp\" and on UNIX \"unix\")\n[pid=109222][err] [109222:109222:1213/140552.788680:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: \n[pid=109222][err] [109222:109222:1213/140552.792291:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: \n[pid=109222][err] [109222:109222:1213/140552.792565:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: \n[pid=109222][err] [109222:109245:1213/140552.793324:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are \"tcp\" and on UNIX \"unix\")\n[pid=109222][err] [109222:109222:1213/140552.802450:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: \n[pid=109222][err] [109222:109245:1213/140552.804627:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are \"tcp\" and on UNIX \"unix\")\n[pid=109222][err] [109222:109222:1213/140552.804798:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.Properties.GetAll: object_path= /org/freedesktop/UPower/devices/DisplayDevice: org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.UPower was not provided by any .service files\n[pid=109222][err] [109222:109222:1213/140552.810837:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: \n[pid=109222][err] [109222:109245:1213/140552.811302:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are \"tcp\" and on UNIX \"unix\")\n[pid=109222][err] [109222:109222:1213/140552.811874:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: \n[pid=109222] <gracefully close start>"
+  },
+  "screenshots": [
+    {
+      "filename": "01_title_screen_newui.png",
+      "note": "Title Screen (post ui-overhaul)"
+    },
+    {
+      "filename": "07_scene1a_feast_newui.png",
+      "note": "Scene 1A opening feast dialogue"
+    },
+    {
+      "filename": "08_scene1a_knife_hide.png",
+      "note": "Scene 1A knife_hide interactive beat"
+    },
+    {
+      "filename": "13_scene1b_barrage_almirah.png",
+      "note": "Scene 1B opening barrage / almirah"
+    },
+    {
+      "filename": "17_scene2_train_opening.png",
+      "note": "Scene 2 Armored Train opening"
+    },
+    {
+      "filename": "18_scene2_actors_and_general.png",
+      "note": "Scene 2 mid-dialogue General pose"
+    },
+    {
+      "filename": "20_scene3_intro_dialogue.png",
+      "note": "Scene 3 intro dialogue"
+    },
+    {
+      "filename": "21_scene3_skip_result.png",
+      "note": "Scene 3 SKIP SCENE -> phase=victory"
+    },
+    {
+      "filename": "22_scene3_phase31_arrival.png",
+      "note": "Scene 3 Phase 3.1 live (hasGasRig=undefined)"
+    }
+  ],
+  "finishedAt": "2026-12-13T14:15:43.036Z"
+}

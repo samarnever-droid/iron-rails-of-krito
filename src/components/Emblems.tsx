@@ -2,23 +2,269 @@ import React from 'react';
 import type { SpellCutId } from '../game/types';
 
 /**
+ * 4-Corner Antique Brass & Gunmetal Filigree Brackets (modeled on ui_frame_ornament.png).
+ * Positioned inside any `.dossier-plate` / `.dossier-card` container.
+ */
+export function DossierCornerBrackets({ size = 26 }: { size?: number }) {
+  const cornerSvg = (posClass: string, transform: string) => (
+    <svg
+      viewBox="0 0 36 36"
+      width={size}
+      height={size}
+      aria-hidden="true"
+      className={`pointer-events-none absolute z-10 ${posClass}`}
+      style={{ transform }}
+    >
+      <path
+        d="M2 34 L2 10 L10 2 L34 2 L30 7 L12 7 L7 12 L7 30 Z"
+        fill="#1D2228"
+        stroke="#C79A54"
+        strokeWidth="1.4"
+      />
+      <path d="M5 24 L5 11 L11 5 L24 5" fill="none" stroke="#E3C27A" strokeWidth="1" strokeOpacity="0.7" />
+      <path d="M9 17 C10 12, 12 10, 17 9" fill="none" stroke="#C79A54" strokeWidth="1.2" />
+      <circle cx="9.5" cy="9.5" r="2" fill="#E3C27A" stroke="#0B0D10" strokeWidth="0.9" />
+      <circle cx="24" cy="4.5" r="1.1" fill="#C79A54" />
+      <circle cx="4.5" cy="24" r="1.1" fill="#C79A54" />
+    </svg>
+  );
+
+  return (
+    <>
+      {cornerSvg('top-0 left-0', 'scale(1, 1)')}
+      {cornerSvg('top-0 right-0', 'scale(-1, 1)')}
+      {cornerSvg('bottom-0 left-0', 'scale(1, -1)')}
+      {cornerSvg('bottom-0 right-0', 'scale(-1, -1)')}
+    </>
+  );
+}
+
+/**
+ * Center-Diamond Forged Brass Divider Clasp (modeled on ui_frame_ornament.png).
+ */
+export function BrassDividerClasp({ className = '' }: { className?: string }) {
+  return (
+    <div className={`flex items-center gap-2 select-none ${className}`} aria-hidden="true">
+      <div className="flex-1 h-[1px] bg-gradient-to-r from-transparent via-[#C79A54]/65 to-[#E3C27A]" />
+      <svg viewBox="0 0 44 16" className="w-11 h-4 shrink-0">
+        <path d="M2 8 H15 M29 8 H42" stroke="#C79A54" strokeWidth="1.2" />
+        <polygon points="22,1 29,8 22,15 15,8" fill="#1D2228" stroke="#E3C27A" strokeWidth="1.3" />
+        <polygon points="22,4 25.5,8 22,12 18.5,8" fill="#C79A54" />
+      </svg>
+      <div className="flex-1 h-[1px] bg-gradient-to-l from-transparent via-[#C79A54]/65 to-[#E3C27A]" />
+    </div>
+  );
+}
+
+/**
+ * Subtle Topographical War-Table Compass Rose Watermark (modeled on ui_concept_menus.png).
+ */
+export function CompassRoseWatermark({ className = 'w-44 h-44' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 180 180" className={`pointer-events-none select-none ${className}`} aria-hidden="true">
+      <circle cx="90" cy="90" r="76" fill="none" stroke="#C79A54" strokeOpacity="0.16" strokeWidth="1" />
+      <circle cx="90" cy="90" r="62" fill="none" stroke="#C79A54" strokeOpacity="0.12" strokeWidth="0.9" strokeDasharray="3 4" />
+      <circle cx="90" cy="90" r="40" fill="none" stroke="#C79A54" strokeOpacity="0.14" strokeWidth="0.8" />
+      <path d="M90 8 V172 M8 90 H172 M32 32 L148 148 M148 32 L32 148" stroke="#C79A54" strokeOpacity="0.1" strokeWidth="0.8" />
+      <polygon points="90,18 98,82 90,90 82,82" fill="#C79A54" fillOpacity="0.22" />
+      <polygon points="90,162 98,98 90,90 82,98" fill="#C79A54" fillOpacity="0.12" />
+      <polygon points="18,90 82,82 90,90 82,98" fill="#C79A54" fillOpacity="0.14" />
+      <polygon points="162,90 98,82 90,90 98,98" fill="#C79A54" fillOpacity="0.14" />
+      <text x="90" y="12" textAnchor="middle" fill="#C79A54" fillOpacity="0.32" fontSize="9" fontFamily="Cinzel, serif">
+        N
+      </text>
+      <text x="90" y="175" textAnchor="middle" fill="#C79A54" fillOpacity="0.26" fontSize="9" fontFamily="Cinzel, serif">
+        S
+      </text>
+      <text x="174" y="93" textAnchor="middle" fill="#C79A54" fillOpacity="0.26" fontSize="9" fontFamily="Cinzel, serif">
+        E
+      </text>
+      <text x="6" y="93" textAnchor="middle" fill="#C79A54" fillOpacity="0.26" fontSize="9" fontFamily="Cinzel, serif">
+        W
+      </text>
+    </svg>
+  );
+}
+
+/**
+ * Stamped Crimson Military Wax Seal & Ribbon Badge (modeled on ui_concept_menus.png).
+ */
+export function WaxSealBadge({
+  label = 'CLEARED',
+  glyph = '★',
+  size = 'sm',
+}: {
+  label?: string;
+  glyph?: string;
+  size?: 'sm' | 'lg';
+}) {
+  const dim = size === 'lg' ? 'w-20 h-24' : 'w-11 h-14';
+  return (
+    <div className={`relative inline-flex items-center justify-center select-none shrink-0 ${dim}`} title={label}>
+      <svg viewBox="0 0 64 78" className="w-full h-full drop-shadow-[0_4px_10px_rgba(0,0,0,0.85)]" aria-hidden="true">
+        <defs>
+          <radialGradient id="waxGrad" cx="38%" cy="35%" r="65%">
+            <stop offset="0%" stopColor="#C43B32" />
+            <stop offset="55%" stopColor="#8E2420" />
+            <stop offset="100%" stopColor="#541210" />
+          </radialGradient>
+        </defs>
+        {/* Twin notched crimson ribbon tails */}
+        <path d="M22 44 L14 74 L24 68 L30 75 L34 45 Z" fill="#6F1916" stroke="#3E0C0A" strokeWidth="1" />
+        <path d="M42 44 L50 74 L40 68 L34 75 L30 45 Z" fill="#821F1B" stroke="#3E0C0A" strokeWidth="1" />
+        {/* Wax scalloped outer stamp */}
+        <path
+          d="M32 6 C37 6 40 9 45 10 C49 11 53 15 54 20 C55 25 58 28 57 33 C56 38 55 43 51 46 C47 49 44 53 39 54 C34 55 30 55 25 54 C20 53 17 49 13 46 C9 43 8 38 7 33 C6 28 9 25 10 20 C11 15 15 11 19 10 C24 9 27 6 32 6 Z"
+          fill="url(#waxGrad)"
+          stroke="#460E0C"
+          strokeWidth="1.4"
+        />
+        <circle cx="32" cy="30" r="17" fill="none" stroke="#E3C27A" strokeOpacity="0.42" strokeWidth="1.1" />
+        <circle cx="32" cy="30" r="14" fill="none" stroke="#4A0E0C" strokeWidth="1" />
+      </svg>
+      <span
+        className={`absolute top-[22%] inset-x-0 text-center font-display font-extrabold text-[#F5DFB8] drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)] ${
+          size === 'lg' ? 'text-2xl' : 'text-sm'
+        }`}
+      >
+        {glyph}
+      </span>
+    </div>
+  );
+}
+
+/**
+ * Crossed Iron Chains & Antique Brass Padlock Motif (modeled on ui_concept_menus.png Chapter III).
+ */
+export function CrossedChainsPadlock({ className = '' }: { className?: string }) {
+  return (
+    <div className={`relative flex items-center justify-center pointer-events-none select-none ${className}`} aria-hidden="true">
+      <svg viewBox="0 0 180 120" className="w-full h-full opacity-85">
+        {/* Diagonal chain lines */}
+        <path
+          d="M12 12 L168 108 M168 12 L12 108"
+          stroke="#4A525C"
+          strokeWidth="7"
+          strokeDasharray="10 6"
+          strokeLinecap="round"
+        />
+        <path
+          d="M12 12 L168 108 M168 12 L12 108"
+          stroke="#1C2026"
+          strokeWidth="3"
+          strokeDasharray="10 6"
+          strokeLinecap="round"
+        />
+        {/* Brass padlock center */}
+        <g transform="translate(68, 32)">
+          <path d="M12 24 V14 A10 10 0 0 1 32 14 V24" fill="none" stroke="#8A6936" strokeWidth="4.5" />
+          <path d="M12 24 V14 A10 10 0 0 1 32 14 V24" fill="none" stroke="#E3C27A" strokeWidth="1.5" />
+          <rect x="6" y="23" width="32" height="26" rx="3" fill="#231D15" stroke="#C79A54" strokeWidth="2.2" />
+          <rect x="9" y="26" width="26" height="20" rx="1.5" fill="none" stroke="#8A6936" strokeWidth="1" />
+          <circle cx="22" cy="34" r="3.2" fill="#E3C27A" />
+          <path d="M20.5 35 L19.5 43 H24.5 L23.5 35 Z" fill="#E3C27A" />
+        </g>
+      </svg>
+    </div>
+  );
+}
+
+/**
+ * Ornate Double-Bevel Octagonal Riveted Brass Portrait Medallion (modeled on ui_concept_dialogue_qte.png).
+ */
+export function OctagonPortraitFrame({
+  src,
+  alt,
+  accentColor = '#C79A54',
+  rimGlow = 'rgba(232, 155, 60, 0.42)',
+  sizeClass = 'w-[96px] h-[112px] sm:w-[126px] sm:h-[146px]',
+  shakeClass = '',
+}: {
+  src: string;
+  alt: string;
+  accentColor?: string;
+  rimGlow?: string;
+  sizeClass?: string;
+  shakeClass?: string;
+}) {
+  return (
+    <div
+      className={`relative shrink-0 ${sizeClass} ${shakeClass}`}
+      style={{ filter: `drop-shadow(0 8px 22px rgba(4,5,7,0.92)) drop-shadow(0 0 18px ${rimGlow})` }}
+    >
+      {/* Outer Brass Octagonal Bezel & 8 Rivets */}
+      <svg
+        viewBox="0 0 120 140"
+        className="absolute inset-0 w-full h-full pointer-events-none z-10"
+        aria-hidden="true"
+      >
+        <defs>
+          <linearGradient id="octBrassBezel" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#E3C27A" />
+            <stop offset="50%" stopColor="#C79A54" />
+            <stop offset="100%" stopColor="#6D5028" />
+          </linearGradient>
+        </defs>
+        <polygon
+          points="24,3 96,3 117,25 117,115 96,137 24,137 3,115 3,25"
+          fill="none"
+          stroke="url(#octBrassBezel)"
+          strokeWidth="4.2"
+        />
+        <polygon
+          points="26,8 94,8 112,27 112,113 94,132 26,132 8,113 8,27"
+          fill="none"
+          stroke={accentColor}
+          strokeOpacity="0.6"
+          strokeWidth="1.2"
+        />
+        {/* 8 Corner Brass Rivets */}
+        {[
+          [26, 6],
+          [94, 6],
+          [114, 27],
+          [114, 113],
+          [94, 134],
+          [26, 134],
+          [6, 113],
+          [6, 27],
+        ].map(([cx, cy], idx) => (
+          <circle key={idx} cx={cx} cy={cy} r="2.6" fill="#E3C27A" stroke="#14181E" strokeWidth="1" />
+        ))}
+      </svg>
+
+      {/* Inner Portrait Clipped to Octagon */}
+      <div className="absolute inset-[5px] portrait-octagon overflow-hidden bg-[#0B0D10]">
+        <img src={src} alt={alt} className="w-full h-full object-cover object-top" />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 pointer-events-none"
+          style={{
+            boxShadow: `inset 0 0 18px rgba(7, 9, 12, 0.78), inset 0 0 10px ${rimGlow}`,
+          }}
+        />
+      </div>
+    </div>
+  );
+}
+
+/**
  * Sculpted Iron & Tarnished Brass Title Lockup for IRON RAILS OF KRITO — Ashen Vow: Act I.
- * Non-italic engraved industrial display typography designed to sit cleanly in upper-left storm sky.
  */
 export function IronRailsLockup({ compact = false }: { compact?: boolean }) {
   return (
-    <div className="flex items-center gap-3 sm:gap-3.5 select-none">
+    <div className="flex items-center gap-3 sm:gap-4 select-none">
       {/* Riveted Iron Railway & Crossed Snap-Blades Crest */}
       <svg
         viewBox="0 0 88 96"
-        className={compact ? 'w-12 h-13 shrink-0' : 'w-14 h-15 sm:w-16 sm:h-17 shrink-0'}
+        className={compact ? 'w-12 h-13 shrink-0' : 'w-14 h-15 sm:w-17 sm:h-18 shrink-0'}
         role="img"
         aria-label="Iron Rails of Krito Crest"
       >
         <defs>
           <linearGradient id="irkBrass" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#FFB85C" />
-            <stop offset="50%" stopColor="#B38A4C" />
+            <stop offset="0%" stopColor="#E3C27A" />
+            <stop offset="50%" stopColor="#C79A54" />
             <stop offset="100%" stopColor="#6D5028" />
           </linearGradient>
           <linearGradient id="irkSteel" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -33,7 +279,6 @@ export function IronRailsLockup({ compact = false }: { compact?: boolean }) {
           </linearGradient>
         </defs>
 
-        {/* Outer Forged Iron Shield */}
         <path
           d="M44 4 L80 16 L74 66 L44 92 L14 66 L8 16 Z"
           fill="#11151B"
@@ -43,15 +288,13 @@ export function IronRailsLockup({ compact = false }: { compact?: boolean }) {
         <path
           d="M44 10 L74 20 L69 63 L44 85 L19 63 L14 20 Z"
           fill="#161B21"
-          stroke="#3B444E"
+          stroke="#353C45"
           strokeWidth="1.2"
         />
-        {/* Corner Rivets */}
-        <circle cx="20" cy="24" r="2" fill="#B38A4C" />
-        <circle cx="68" cy="24" r="2" fill="#B38A4C" />
-        <circle cx="44" cy="80" r="2" fill="#B38A4C" />
+        <circle cx="20" cy="24" r="2" fill="#C79A54" />
+        <circle cx="68" cy="24" r="2" fill="#C79A54" />
+        <circle cx="44" cy="80" r="2" fill="#C79A54" />
 
-        {/* Crossed Frontier Snap-Blades */}
         <path
           d="M17 69 L68 18 L73 23 L22 74 Z"
           fill="url(#irkSteel)"
@@ -65,7 +308,6 @@ export function IronRailsLockup({ compact = false }: { compact?: boolean }) {
           strokeWidth="1.3"
         />
 
-        {/* Central Iron Rail I-Beam + Ember Lantern Core */}
         <path
           d="M31 28 H57 V34 H48 V58 H57 V64 H31 V58 H40 V34 H31 Z"
           fill="#0E1115"
@@ -79,26 +321,27 @@ export function IronRailsLockup({ compact = false }: { compact?: boolean }) {
       {/* Engraved Typography */}
       <div className="flex flex-col min-w-0">
         <div className="flex items-center gap-2">
-          <span className="h-[1px] w-4 bg-[#B38A4C]" aria-hidden="true" />
-          <span className="text-[10px] sm:text-[11px] font-semibold tracking-[0.26em] uppercase text-[#E89B3C] hud-text-shadow">
+          <span className="inline-block w-1.5 h-1.5 rotate-45 bg-[#E3C27A] shrink-0" aria-hidden="true" />
+          <span className="h-[1px] w-4 bg-[#C79A54]" aria-hidden="true" />
+          <span className="text-[10px] sm:text-[11px] font-semibold tracking-[0.26em] uppercase text-[#E3C27A] hud-text-shadow">
             ASHEN VOW · ACT I
           </span>
         </div>
         <h1
           className={`font-display font-extrabold uppercase text-[#EDE2D0] leading-[1.06] hud-text-shadow ${
-            compact ? 'text-xl sm:text-2xl' : 'text-2xl sm:text-[32px]'
+            compact ? 'text-xl sm:text-2xl' : 'text-2xl sm:text-[34px]'
           }`}
-          style={{ letterSpacing: '0.09em' }}
+          style={{ letterSpacing: '0.1em' }}
         >
           IRON RAILS OF KRITO
         </h1>
-        <div className="mt-1.5 h-[2px] w-full max-w-[300px] brass-hairline" aria-hidden="true" />
+        <div className="mt-1.5 h-[1.5px] w-full max-w-[320px] brass-rule-left" aria-hidden="true" />
       </div>
     </div>
   );
 }
 
-/** Compatibility alias if referenced by legacy wrappers */
+/** Compatibility alias */
 export const AshenVowLockup = IronRailsLockup;
 
 /**
@@ -116,12 +359,12 @@ export function VitalitySocketIcon({
       <path
         d="M12 2.5 L20 6 L18.5 15.5 L12 21.5 L5.5 15.5 L4 6 Z"
         fill={state === 'empty' ? '#10141A' : '#2A1214'}
-        stroke={state === 'empty' ? '#3B444E' : '#B38A4C'}
+        stroke={state === 'empty' ? '#353C45' : '#C79A54'}
         strokeWidth="1.6"
       />
       {state === 'full' && (
         <>
-          <path d="M12 4.4 L18 7.1 L16.8 14.6 L12 19.3 L7.2 14.6 L6 7.1 Z" fill="#A82A24" />
+          <path d="M12 4.4 L18 7.1 L16.8 14.6 L12 19.3 L7.2 14.6 L6 7.1 Z" fill="#8E2420" />
           <path d="M12 4.4 L18 7.1 L12 11.4 L6 7.1 Z" fill="#D94E28" opacity="0.82" />
           <path d="M12 6 L15 7.6 L12 9.4 L9 7.6 Z" fill="#FFB85C" opacity="0.45" />
         </>
@@ -156,7 +399,7 @@ export function GasTankIcon({ className = 'w-4 h-4' }: { className?: string }) {
     <svg viewBox="0 0 24 24" className={`${className} shrink-0`} aria-hidden="true">
       <rect x="4" y="6" width="6.5" height="14" rx="2" fill="#4E6B80" stroke="#0E1115" strokeWidth="1.5" />
       <rect x="13.5" y="6" width="6.5" height="14" rx="2" fill="#6D9BB5" stroke="#0E1115" strokeWidth="1.5" />
-      <path d="M7.2 6 V3.5 H16.8 V6" fill="none" stroke="#B38A4C" strokeWidth="2" strokeLinejoin="round" />
+      <path d="M7.2 6 V3.5 H16.8 V6" fill="none" stroke="#C79A54" strokeWidth="2" strokeLinejoin="round" />
       <circle cx="12" cy="3.5" r="1.8" fill="#E89B3C" stroke="#0E1115" strokeWidth="1" />
       <line x1="6.4" y1="9.5" x2="6.4" y2="16.5" stroke="#C8D1D8" strokeWidth="1.3" strokeLinecap="round" />
       <line x1="16" y1="9.5" x2="16" y2="16.5" stroke="#EDE2D0" strokeWidth="1.3" strokeLinecap="round" />
@@ -177,9 +420,9 @@ export function SnapBladeIcon({ className = 'w-4 h-4' }: { className?: string })
         strokeLinejoin="round"
       />
       <line x1="11.5" y1="12.5" x2="18.2" y2="5.8" stroke="#EDE2D0" strokeWidth="1.2" />
-      <line x1="13.8" y1="14.2" x2="15.4" y2="12.6" stroke="#3B444E" strokeWidth="1.2" />
-      <line x1="16.2" y1="11.8" x2="17.8" y2="10.2" stroke="#3B444E" strokeWidth="1.2" />
-      <path d="M5.5 14.5 L9.8 18.8 L6.2 21.5 L3.2 18.5 Z" fill="#B38A4C" stroke="#0E1115" strokeWidth="1.5" />
+      <line x1="13.8" y1="14.2" x2="15.4" y2="12.6" stroke="#353C45" strokeWidth="1.2" />
+      <line x1="16.2" y1="11.8" x2="17.8" y2="10.2" stroke="#353C45" strokeWidth="1.2" />
+      <path d="M5.5 14.5 L9.8 18.8 L6.2 21.5 L3.2 18.5 Z" fill="#C79A54" stroke="#0E1115" strokeWidth="1.5" />
     </svg>
   );
 }
@@ -191,8 +434,8 @@ export function CrossedBladesIcon({ className = 'w-5 h-5' }: { className?: strin
     <svg viewBox="0 0 24 24" className={`${className} shrink-0`} aria-hidden="true">
       <path d="M4 18 L18 4 L20 6 L6 20 Z" fill="#C8D1D8" stroke="#0E1115" strokeWidth="1.3" />
       <path d="M20 18 L6 4 L4 6 L18 20 Z" fill="#9FB0BE" stroke="#0E1115" strokeWidth="1.3" />
-      <rect x="3" y="17" width="4" height="4" transform="rotate(-45 5 19)" fill="#B38A4C" stroke="#0E1115" strokeWidth="1.2" />
-      <rect x="17" y="17" width="4" height="4" transform="rotate(45 19 19)" fill="#B38A4C" stroke="#0E1115" strokeWidth="1.2" />
+      <rect x="3" y="17" width="4" height="4" transform="rotate(-45 5 19)" fill="#C79A54" stroke="#0E1115" strokeWidth="1.2" />
+      <rect x="17" y="17" width="4" height="4" transform="rotate(45 19 19)" fill="#C79A54" stroke="#0E1115" strokeWidth="1.2" />
     </svg>
   );
 }
@@ -205,7 +448,7 @@ export function GrappleHookIcon({
   active?: boolean;
   className?: string;
 }) {
-  const strokeColor = active ? '#FFB85C' : '#9CA8B3';
+  const strokeColor = active ? '#FFB85C' : '#C8D1D8';
   return (
     <svg viewBox="0 0 24 24" className={`${className} shrink-0`} aria-hidden="true">
       <path
@@ -216,7 +459,7 @@ export function GrappleHookIcon({
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <circle cx="12" cy="18.5" r="2.5" fill="none" stroke={active ? '#E89B3C' : '#6D9BB5'} strokeWidth="1.8" />
+      <circle cx="12" cy="18.5" r="2.5" fill="none" stroke={active ? '#E89B3C' : '#C79A54'} strokeWidth="1.8" />
     </svg>
   );
 }
@@ -225,12 +468,12 @@ export function GrappleHookIcon({
 export function RailwayCrestIcon({ className = 'w-5 h-5' }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" className={`${className} shrink-0`} aria-hidden="true">
-      <path d="M3 19 H21" stroke="#B38A4C" strokeWidth="2" strokeLinecap="round" />
+      <path d="M3 19 H21" stroke="#C79A54" strokeWidth="2" strokeLinecap="round" />
       <path d="M5 17 H19 L17.5 12 H6.5 Z" fill="#4E6B80" stroke="#0E1115" strokeWidth="1.4" />
       <path d="M8.5 12 L10 8 H16 L17 12 Z" fill="#C8D1D8" stroke="#0E1115" strokeWidth="1.3" />
       <path d="M15 9.2 L22 6.8" stroke="#E89B3C" strokeWidth="2.4" strokeLinecap="round" />
-      <circle cx="8" cy="17.5" r="1.8" fill="#B38A4C" stroke="#0E1115" strokeWidth="1" />
-      <circle cx="16" cy="17.5" r="1.8" fill="#B38A4C" stroke="#0E1115" strokeWidth="1" />
+      <circle cx="8" cy="17.5" r="1.8" fill="#C79A54" stroke="#0E1115" strokeWidth="1" />
+      <circle cx="16" cy="17.5" r="1.8" fill="#C79A54" stroke="#0E1115" strokeWidth="1" />
     </svg>
   );
 }
@@ -246,7 +489,7 @@ export function KnifeEmblemIcon({ className = 'w-5 h-5' }: { className?: string 
         strokeWidth="1.5"
         strokeLinejoin="round"
       />
-      <path d="M9.6 11 L13 14.4" stroke="#B38A4C" strokeWidth="2.2" strokeLinecap="round" />
+      <path d="M9.6 11 L13 14.4" stroke="#C79A54" strokeWidth="2.2" strokeLinecap="round" />
       <path
         d="M10.2 13.8 L5.2 18.8 C4.4 19.6, 4.4 20.4, 5.2 21 C5.8 21.4, 6.8 21.2, 7.6 20.4 L12.2 15.8 Z"
         fill="#6D4B33"
@@ -281,7 +524,7 @@ export function IronChainIcon({ className = 'w-5 h-5' }: { className?: string })
         rx="2.6"
         transform="rotate(-35 15.7 10.4)"
         fill="none"
-        stroke="#B38A4C"
+        stroke="#C79A54"
         strokeWidth="2.2"
       />
     </svg>
@@ -301,14 +544,14 @@ export function BladeArtIcon({
   className?: string;
 }) {
   const ringStroke = !unlocked
-    ? '#3B444E'
+    ? '#353C45'
     : art === 'rift_spiral'
       ? '#E89B3C'
       : art === 'ash_blink'
         ? '#6D9BB5'
         : art === 'crimson_arc'
           ? '#D94E28'
-          : '#E3A84B';
+          : '#E3C27A';
 
   const bgFill = !unlocked
     ? '#11151A'
@@ -322,17 +565,14 @@ export function BladeArtIcon({
 
   return (
     <svg viewBox="0 0 32 32" className={`${className} shrink-0`} aria-hidden="true">
-      <polygon
-        points="16,2 28,9 28,23 16,30 4,23 4,9"
-        fill={bgFill}
-        stroke={ringStroke}
-        strokeWidth="1.9"
-      />
-      <polygon
-        points="16,5 25,10.2 25,21.8 16,27 7,21.8 7,10.2"
+      <circle cx="16" cy="16" r="14" fill={bgFill} stroke={ringStroke} strokeWidth="1.9" />
+      <circle
+        cx="16"
+        cy="16"
+        r="11.2"
         fill="none"
-        stroke="#B38A4C"
-        strokeOpacity={unlocked ? 0.42 : 0.16}
+        stroke="#C79A54"
+        strokeOpacity={unlocked ? 0.44 : 0.16}
         strokeWidth="0.9"
       />
 
@@ -379,7 +619,7 @@ export function BladeArtIcon({
 
       {(art === 'artillery' || art === 'colossus') && (
         <g opacity={unlocked ? 1 : 0.4}>
-          <path d="M8 21 H24" stroke="#B38A4C" strokeWidth="1.8" strokeLinecap="round" />
+          <path d="M8 21 H24" stroke="#C79A54" strokeWidth="1.8" strokeLinecap="round" />
           <path d="M9.5 19 H21.5 L20 14 H11 Z" fill="#C8D1D8" stroke="#0E1115" strokeWidth="1" />
           <path d="M17.5 14 L25 9.5" stroke="#FFB85C" strokeWidth="2.6" strokeLinecap="round" />
           <circle cx="25.5" cy="9.2" r="2.2" fill="#D94E28" />
@@ -416,7 +656,7 @@ export function MuteIcon({ muted, className = 'w-4 h-4' }: { muted: boolean; cla
         <path
           d="M16.2 8.8 C17.9 10.4, 17.9 13.6, 16.2 15.2 M18.8 6.4 C21.5 9.4, 21.5 14.6, 18.8 17.6"
           fill="none"
-          stroke="#B38A4C"
+          stroke="#C79A54"
           strokeWidth="2"
           strokeLinecap="round"
         />
@@ -459,11 +699,11 @@ export function RestartIcon({ className = 'w-4 h-4' }: { className?: string }) {
 export function LockIcon({ className = 'w-4 h-4' }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" className={`${className} shrink-0`} aria-hidden="true">
-      <rect x="5" y="10.5" width="14" height="10" rx="1.5" fill="#2A231B" stroke="#B38A4C" strokeWidth="1.7" />
+      <rect x="5" y="10.5" width="14" height="10" rx="1.5" fill="#2A231B" stroke="#C79A54" strokeWidth="1.7" />
       <path
         d="M8.5 10.5 V7.5 A3.5 3.5 0 0 1 15.5 7.5 V10.5"
         fill="none"
-        stroke="#B38A4C"
+        stroke="#C79A54"
         strokeWidth="1.8"
       />
       <circle cx="12" cy="15.2" r="1.4" fill="#E89B3C" />
@@ -498,7 +738,7 @@ export function CodexIcon({ className = 'w-4 h-4' }: { className?: string }) {
         strokeWidth="1.7"
         strokeLinejoin="round"
       />
-      <line x1="12" y1="6.8" x2="12" y2="19.5" stroke="#B38A4C" strokeWidth="1.5" />
+      <line x1="12" y1="6.8" x2="12" y2="19.5" stroke="#C79A54" strokeWidth="1.5" />
     </svg>
   );
 }
@@ -521,9 +761,9 @@ export function ControlsIcon({ className = 'w-4 h-4' }: { className?: string }) 
   return (
     <svg viewBox="0 0 24 24" className={`${className} shrink-0`} aria-hidden="true">
       <rect x="3" y="6" width="18" height="12" rx="1.5" fill="none" stroke="#EDE2D0" strokeWidth="1.7" />
-      <rect x="6" y="9" width="2.4" height="2" fill="#B38A4C" />
-      <rect x="10.8" y="9" width="2.4" height="2" fill="#B38A4C" />
-      <rect x="15.6" y="9" width="2.4" height="2" fill="#B38A4C" />
+      <rect x="6" y="9" width="2.4" height="2" fill="#C79A54" />
+      <rect x="10.8" y="9" width="2.4" height="2" fill="#C79A54" />
+      <rect x="15.6" y="9" width="2.4" height="2" fill="#C79A54" />
       <rect x="7.5" y="13.5" width="9" height="2" fill="#E89B3C" />
     </svg>
   );

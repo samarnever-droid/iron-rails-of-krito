@@ -1168,6 +1168,7 @@ export interface HallwaySprintInput {
   moveForward: number; // -1..1 (forward runs down -Z toward shelter)
   moveRight: number; // -1..1 (dodge left/right)
   sprintHeld: boolean;
+  jumpPressed?: boolean; // Space leap/vault over low fallen beams
   stumbleTimer: number;
   obstacles: HallwayBeamObstacle[];
   halfWidth: number;
@@ -1188,7 +1189,7 @@ export interface HallwaySprintResult {
 }
 
 /**
- * Pure, deterministic grounded sprint & lateral dodge physics for Scene 1A's
+ * Pure, deterministic grounded sprint, lateral dodge, and beam-vault physics for Scene 1A's
  * 28m collapsing farmhouse hallway escape toward the falling wooden almirah.
  */
 export function stepHallwaySprint(input: HallwaySprintInput): HallwaySprintResult {
@@ -1198,13 +1199,13 @@ export function stepHallwaySprint(input: HallwaySprintInput): HallwaySprintResul
   let stumbleTimer = Math.max(0, input.stumbleTimer - dt);
   let hitBeamId: string | null = null;
 
-  const stumbleMult = stumbleTimer > 0 ? 0.45 : 1.0;
+  const stumbleMult = stumbleTimer > 0 ? 0.58 : 1.0;
   const forwardIntent = clamp(input.moveForward, -0.35, 1.0);
   const lateralIntent = clamp(input.moveRight, -1.0, 1.0);
-  const maxRunSpeed = (input.sprintHeld ? 10.6 : 7.8) * stumbleMult;
-  const maxStrafeSpeed = 6.2 * stumbleMult;
+  const maxRunSpeed = (input.sprintHeld ? 10.8 : 8.0) * stumbleMult;
+  const maxStrafeSpeed = 6.8 * stumbleMult;
 
-  // Always allow brisk forward escape along -Z (with slight panic momentum if holding forward)
+  // Always allow brisk forward escape along -Z
   const targetVz = -forwardIntent * maxRunSpeed;
   const targetVx = lateralIntent * maxStrafeSpeed;
 
@@ -1212,11 +1213,25 @@ export function stepHallwaySprint(input: HallwaySprintInput): HallwaySprintResul
   const factor = 1 - Math.exp(-accel * dt);
   vel.x += (targetVx - vel.x) * factor;
   vel.z += (targetVz - vel.z) * factor;
-  vel.y = 0;
+
+  // Crisp Spacebar vault/leap arc over low fallen beams (~1.3m peak height)
+  if (input.jumpPressed && pos.y <= 0.04) {
+    vel.y = 7.8;
+  }
+  if (pos.y > 0 || vel.y > 0) {
+    vel.y -= 23.0 * dt;
+    pos.y += vel.y * dt;
+    if (pos.y <= 0) {
+      pos.y = 0;
+      vel.y = 0;
+    }
+  } else {
+    pos.y = 0;
+    vel.y = 0;
+  }
 
   pos.x += vel.x * dt;
   pos.z += vel.z * dt;
-  pos.y = 0;
 
   // Keep Kreepa cleanly inside the splintering timber hallway walls
   const usableHalfW = Math.max(0.4, input.halfWidth - PLAYER_RADIUS * 0.85);
@@ -1237,20 +1252,54 @@ export function stepHallwaySprint(input: HallwaySprintInput): HallwaySprintResul
     if (vel.z < 0) vel.z = 0;
   }
 
-  // Check fallen ceiling beam collisions (stumble + pushback, never hard-lock!)
+  // Check fallen ceiling beam collisions:
+  // - Vaultable cleanly via Space jump (pos.y >= 0.42 clears the beam!)
+  // - Side-lane beams trigger a dramatic stumble + slide cleanly into the open dodge lane
+  // - Full-width beams shatter/vault forward on contact so soft-locking is 100% impossible!
+  const hitMargin = PLAYER_RADIUS * 0.65;
   for (let i = 0; i < input.obstacles.length; i++) {
     const beam = input.obstacles[i];
     if (!beam.fallen || beam.cleared) continue;
     const zGap = Math.abs(pos.z - beam.z);
-    if (zGap < 0.72 && pos.x + PLAYER_RADIUS * 0.7 > beam.minX && pos.x - PLAYER_RADIUS * 0.7 < beam.maxX) {
+    if (zGap < 0.68 && pos.x + hitMargin > beam.minX && pos.x - hitMargin < beam.maxX) {
+      if (pos.y >= 0.42) {
+        // Clean aerial vault right over the fallen timber!
+        beam.cleared = true;
+        continue;
+      }
+
       hitBeamId = beam.id;
-      stumbleTimer = 0.55;
-      // Slide Kreepa cleanly toward the open gap side of the hallway
-      const beamCenter = (beam.minX + beam.maxX) * 0.5;
-      const pushDir = beamCenter >= 0 ? -1 : 1;
-      pos.x = clamp(pos.x + pushDir * 0.65, -usableHalfW, usableHalfW);
-      pos.z = Math.min(input.startZ, beam.z + 0.85);
-      vel.z = Math.max(vel.z, 2.0);
+      stumbleTimer = 0.46;
+
+      const rightGap = usableHalfW - beam.maxX;
+      const leftGap = beam.minX - -usableHalfW;
+      const hasRightLane = rightGap >= hitMargin * 0.85;
+      const hasLeftLane = leftGap >= hitMargin * 0.85;
+
+      if (hasRightLane || hasLeftLane) {
+        // Deflect smoothly past the beam's edge into the open side dodge lane!
+        const pushDir =
+          hasRightLane && (!hasLeftLane || rightGap >= leftGap) ? 1 : -1;
+        const safeEdgeX =
+          pushDir > 0
+            ? Math.min(usableHalfW, beam.maxX + hitMargin + 0.14)
+            : Math.max(-usableHalfW, beam.minX - hitMargin - 0.14);
+        pos.x = clamp(
+          pushDir > 0 ? Math.max(pos.x + 0.65, safeEdgeX) : Math.min(pos.x - 0.65, safeEdgeX),
+          -usableHalfW,
+          usableHalfW,
+        );
+        vel.x = pushDir * 4.8;
+        // Brief recoil without pinning behind the beam
+        pos.z = Math.min(input.startZ, beam.z + 0.72);
+        vel.z = Math.max(vel.z, 1.2);
+      } else {
+        // Defensive fallback if an obstacle spans wall-to-wall: shatter/scramble over it!
+        beam.cleared = true;
+        vel.y = Math.max(vel.y, 4.4);
+        pos.y = Math.max(pos.y, 0.28);
+        vel.z = Math.min(vel.z, -3.6);
+      }
       break;
     }
   }

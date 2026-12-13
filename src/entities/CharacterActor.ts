@@ -59,7 +59,7 @@ interface RigNodes {
 
 const CLIP_ALIAS_MAP: Record<CharacterAnimState, string[]> = {
   idle: ['idle', 'stand', 'breathe'],
-  idle_seated: ['idle_seated', 'seated', 'sit', 'idle'],
+  idle_seated: ['idle_seated', 'seated', 'sit'],
   walk: ['walk', 'patrol', 'step'],
   run: ['run', 'sprint', 'jog'],
   air_glide: ['air_glide', 'glide', 'fly', 'jump', 'fall'],
@@ -299,10 +299,11 @@ export class CharacterActor {
           this.actions.set(st, action);
         }
       }
-      const idleAction = this.actions.get('idle');
+      const idleAction = this.actions.get('idle') ?? this.actions.values().next().value ?? null;
       if (idleAction) {
-        idleAction.play();
+        idleAction.reset().setEffectiveWeight(1).play();
         this.activeAction = idleAction;
+        this.mixer.update(0);
       }
     } else {
       this.mixer = null;

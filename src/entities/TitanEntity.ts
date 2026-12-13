@@ -281,6 +281,13 @@ export class TitanEntity {
         }
       }
       this.playClip('idle');
+      if (!this.activeAction) this.playClip('run');
+      if (!this.activeAction && inst.animations[0]) {
+        const fallback = this.mixer.clipAction(inst.animations[0]);
+        fallback.reset().play();
+        this.activeAction = fallback;
+      }
+      this.mixer.update(0);
     }
   }
 
