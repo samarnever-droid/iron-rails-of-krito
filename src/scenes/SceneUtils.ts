@@ -77,7 +77,7 @@ export function extractObjectAABB(
  */
 export function createTexturedGround(
   size: number,
-  material: THREE.MeshStandardMaterial,
+  material: THREE.Material,
   name = 'SceneGround',
 ): THREE.Mesh {
   const geo = new THREE.PlaneGeometry(size, size, 1, 1);
