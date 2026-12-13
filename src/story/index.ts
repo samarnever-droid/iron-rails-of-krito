@@ -1,0 +1,63 @@
+export {
+  ACT1_SCRIPTS,
+  computeReadingDurationSec,
+  FRONTIER_MODE_SCRIPTS,
+  getPortraitKey,
+  getPortraitUrl,
+  getSceneScript,
+  QA_STORY_STATE_PRESETS,
+  SCENE_1A_SCRIPT,
+  SCENE_1B_SCRIPT,
+  SCENE_2_SCRIPT,
+  SCENE_3_SCRIPT,
+  SPEAKER_PROFILES,
+  type ActorExpression,
+  type ActorPoseCue,
+  type ActorPosePreset,
+  type ActorPropState,
+  type CameraShotCue,
+  type CameraTransitionMode,
+  type CinemaStoryStep,
+  type DialogueStoryStep,
+  type GameplayGateStep,
+  type InteractiveStoryStep,
+  type PortraitAssetKey,
+  type Scene3MilestoneId,
+  type SpeakerProfile,
+  type StoryActorId,
+  type StoryAudioCueSpec,
+  type StoryFlagsPatch,
+  type StorySceneScript,
+  type StoryStep,
+  type StoryVfxCueSpec,
+} from './Act1Script';
+
+export {
+  InteractiveBeatManager,
+  type InteractiveActionResult,
+  type InteractiveBeatCallbacks,
+  type InteractiveBeatOutcome,
+  type InteractiveBeatPhase,
+  type InteractiveBeatRating,
+  type InteractiveBeatUpdateContext,
+} from './InteractiveBeats';
+
+export {
+  StoryDirector,
+  type StoryDirectorMode,
+  type StoryDirectorOptions,
+  type StoryFlags,
+  type StorySceneCompleteEvent,
+  type StorySnapshot,
+} from './StoryDirector';
+
+export {
+  CODEX_CATEGORY_LABELS,
+  CODEX_ENTRIES,
+  getCodexEntriesByCategory,
+  getCodexEntriesUnlockedByChapter,
+  getCodexEntryById,
+  getUnlockedCodexEntries,
+  isCodexEntryUnlocked,
+  SHADOW_FILE_CODEX_ID,
+} from './CodexData';

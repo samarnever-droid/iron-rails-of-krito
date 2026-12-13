@@ -1,47 +1,58 @@
-export type GamePhase = 'title' | 'playing' | 'paused' | 'victory' | 'defeat';
+export type GamePhase =
+  | 'loading'
+  | 'title'
+  | 'cutscene'
+  | 'playing'
+  | 'qte'
+  | 'paused'
+  | 'victory'
+  | 'defeat';
 
 export type ChapterId =
-  | 'umbral_dojo'
-  | 'veilridge_academy'
-  | 'ashfall_district'
-  | 'masters_spire'
-  | 'veilridge_freeroam';
+  | 'scene_1a_krito_feast'
+  | 'scene_1b_railway_rubble'
+  | 'scene_2_armored_train'
+  | 'scene_3_garrison_yard'
+  | 'mode_training_yard'
+  | 'mode_canyon_breach'
+  | 'mode_endless_hunt';
+
+export type ChapterCategory = 'story' | 'frontier';
+
+export type SceneEnvironmentId =
+  | 'farmhouse'
+  | 'canyon_rubble'
+  | 'armored_train'
+  | 'garrison_yard';
+
+export type QualityTier = 'high' | 'mid' | 'low';
+
+export type SpeakerId =
+  | 'kreepa'
+  | 'kreepa_angry'
+  | 'ahil'
+  | 'general'
+  | 'dad'
+  | 'mom'
+  | 'soldier'
+  | 'narrator';
+
+export type InteractiveBeatId =
+  | 'knife_hide'
+  | 'hallway_escape'
+  | 'almirah_dive'
+  | 'knife_defiance_qte'
+  | 'check_skirt_empty';
 
 export type TitanArchetype =
-  | 'iron_construct'
-  | 'hollow_stalker'
-  | 'cinder_brute'
-  | 'rift_reaver'
-  | 'academy_master'
-  | 'abyssal_sovereign';
+  | 'timber_dummy'
+  | 'titan_runner'
+  | 'titan_stalker'
+  | 'titan_colossus'
+  | 'ahil_rival';
 
 export type SpellCutId = 'rift_spiral' | 'ash_blink' | 'crimson_arc';
-
 export type UpgradeKey = 'gasCapacity' | 'winchTorque' | 'bladeSteel' | 'thrusterOutput';
-
-export interface UpgradeLevels {
-  gasCapacity: number;
-  winchTorque: number;
-  bladeSteel: number;
-  thrusterOutput: number;
-}
-
-export interface ControlSettings {
-  sensitivity: number;
-  invertX: boolean;
-  invertY: boolean;
-}
-
-export interface PlayerStats {
-  maxGas: number;
-  reelAccel: number;
-  maxHookRange: number;
-  thrusterForce: number;
-  maxBladeDurability: number;
-  maxSpareBlades: number;
-  damageMultiplier: number;
-  maxHp: number;
-}
 
 export interface Vec3 {
   x: number;
@@ -57,6 +68,37 @@ export interface AABB {
   minZ: number;
   maxZ: number;
   isClimbable?: boolean;
+  isGrappleable?: boolean;
+  tag?: string;
+}
+
+export interface UpgradeLevels {
+  gasCapacity: number;
+  winchTorque: number;
+  bladeSteel: number;
+  thrusterOutput: number;
+}
+
+export interface ControlSettings {
+  sensitivity: number;
+  invertX: boolean;
+  invertY: boolean;
+  reducedMotion: boolean;
+  qualityTier: QualityTier;
+  masterVolume: number;
+  musicVolume: number;
+  sfxVolume: number;
+}
+
+export interface PlayerStats {
+  maxGas: number;
+  reelAccel: number;
+  maxHookRange: number;
+  thrusterForce: number;
+  maxBladeDurability: number;
+  maxSpareBlades: number;
+  damageMultiplier: number;
+  maxHp: number;
 }
 
 export interface HookState {
@@ -74,6 +116,7 @@ export interface ChapterTitanSpawn {
   height: number;
   patrolRadius: number;
   name?: string;
+  wave?: number;
 }
 
 export interface ChapterRelicSpawn {
@@ -81,55 +124,99 @@ export interface ChapterRelicSpawn {
   y: number;
   z: number;
   loreTitle: string;
+  codexId?: string;
 }
 
 export interface ChapterConfig {
   id: ChapterId;
   index: number;
-  era: string;
+  category: ChapterCategory;
+  actLabel: string;
   title: string;
+  subtitle: string;
   location: string;
+  environmentId: SceneEnvironmentId;
+  sceneBanner: string;
   briefing: string;
   objectiveLabel: string;
-  skyPreset: 'academy_dawn' | 'ashfall_dusk' | 'blackwood_mist' | 'eclipse_citadel';
-  meritReward: number;
-  parTimeSeconds: number;
+  isStoryScene: boolean;
   isFreeroam?: boolean;
   isTutorial?: boolean;
+  startsWithGasRig: boolean;
+  startsWithBlades: boolean;
+  meritReward: number;
+  parTimeSeconds: number;
+  nextChapterId: ChapterId | null;
   titans: ChapterTitanSpawn[];
   relics: ChapterRelicSpawn[];
-  openingComms: { speaker: string; text: string };
-  midComms: { speaker: string; text: string };
-  victoryComms: { speaker: string; text: string };
+}
+
+export interface DialogueDisplayState {
+  active: boolean;
+  lineId: string;
+  speakerId: SpeakerId;
+  speakerName: string;
+  speakerRole: string;
+  portraitUrl: string | null;
+  text: string;
+  canAdvance: boolean;
+  lineIndex: number;
+  totalLines: number;
+  letterbox: boolean;
+}
+
+export interface QteDisplayState {
+  active: boolean;
+  beatId: InteractiveBeatId;
+  promptLabel: string;
+  keyHint: string;
+  subText?: string;
+  progress: number; // 0..1 remaining or ring convergence
+  windowStart: number; // 0..1
+  windowEnd: number; // 0..1
+  urgent: boolean;
+  screenX: number; // 0..1 viewport anchor
+  screenY: number; // 0..1 viewport anchor
+}
+
+export interface CodexEntry {
+  id: string;
+  title: string;
+  category: 'character' | 'location' | 'faction' | 'shadow_file';
+  unlockedAfter: ChapterId | 'always';
+  classified?: boolean;
+  summary: string;
+  body: string;
 }
 
 export interface ScreenProjection {
   visible: boolean;
-  x: number; // 0..1 normalized viewport
-  y: number; // 0..1 normalized viewport
+  x: number;
+  y: number;
   distance: number;
   label?: string;
 }
 
 export interface WorldDamagePopup {
   id: number;
-  x: number; // 0..1 screen X
-  y: number; // 0..1 screen Y
+  x: number;
+  y: number;
   text: string;
   tone: 'normal' | 'crit' | 'devastating' | 'score';
-  progress: number; // 0..1 normalized age
+  progress: number;
 }
 
-export interface TutorialStepItem {
+export interface ObjectiveStepItem {
   id: string;
   label: string;
   keyHint: string;
   completed: boolean;
+  progressText?: string;
 }
 
 export interface GrappleLockIndicator {
-  x: number; // 0..1
-  y: number; // 0..1
+  x: number;
+  y: number;
   distance: number;
   inRange: boolean;
   side: 'left' | 'right' | 'center';
@@ -140,14 +227,18 @@ export interface HudSnapshot {
   chapterId: ChapterId;
   chapterIndex: number;
   chapterTitle: string;
+  sceneBanner: string | null; // Brief fade-in location title card
   objectiveText: string;
-  isFreeroam: boolean;
-  isTutorial: boolean;
+  subObjectiveText: string | null;
+  isStoryScene: boolean;
+  hasGasRig: boolean;
+  hasBlades: boolean;
+  hasHiddenKnife: boolean;
   kills: number;
   totalTargets: number;
+  waveNumber: number;
   relicsFound: number;
   totalRelics: number;
-  mastersSlain: number;
   hunterRankTitle: string;
   hunterXp: number;
   hp: number;
@@ -168,9 +259,10 @@ export interface HudSnapshot {
   activeSpell: SpellCutId;
   unlockedSpells: SpellCutId[];
   spellCooldown: number;
-  colossusCharge: number; // 0..100
-  isColossus: boolean;
-  colossusTimeLeft: number; // 0..1 normalized remaining
+  artilleryCharge: number; // 0..100 (Railway Cannon Volley / Overdrive)
+  artilleryReady: boolean;
+  overdriveActive: boolean;
+  overdriveTimeLeft: number; // 0..1
   leftHookActive: boolean;
   rightHookActive: boolean;
   leftCandidate: ScreenProjection | null;
@@ -184,27 +276,23 @@ export interface HudSnapshot {
   lockedOn: boolean;
   slingActive: boolean;
   strikeRing: {
-    progress: number; // 0 (24m) -> 1 (0m)
+    progress: number;
     zone: 'approaching' | 'good' | 'perfect';
     isFlank: boolean;
   } | null;
+  dialogue: DialogueDisplayState | null;
+  qte: QteDisplayState | null;
   damageFlash: number;
   cinemaLetterbox: number;
-  impactFlash: number;
-  impactColor: 'gold' | 'crimson' | 'violet';
   speedLines: number;
-  motionBlur: number;
-  lightningFlash: number;
-  nearPortal: { targetId: ChapterId; label: string } | null;
   callout: { text: string; tier: 'normal' | 'crit' | 'devastating'; id: number } | null;
-  comms: { speaker: string; text: string; id: number } | null;
   worldPopups: WorldDamagePopup[];
-  tutorialSteps: TutorialStepItem[];
+  objectiveSteps: ObjectiveStepItem[];
   titanRadar: Array<{
     dx: number;
     dz: number;
     isBoss: boolean;
-    isMaster: boolean;
+    isRival: boolean;
     isDummy: boolean;
   }>;
   relicRadar: Array<{ dx: number; dz: number }>;
@@ -215,16 +303,21 @@ export type VirtualAction =
   | 'slash'
   | 'jump'
   | 'boost'
+  | 'hookLeft'
+  | 'hookRight'
+  | 'reel'
   | 'spell1'
   | 'spell2'
   | 'spell3'
-  | 'colossus'
-  | 'portal';
+  | 'artillery'
+  | 'reload'
+  | 'interact';
 
 export interface RunSummary {
   outcome: 'victory' | 'defeat';
   chapterId: ChapterId;
   chapterTitle: string;
+  causeOfDefeat?: string;
   kills: number;
   totalTargets: number;
   relicsFound: number;
@@ -244,9 +337,9 @@ export interface SaveData {
   highestUnlockedChapter: number;
   merit: number;
   hunterXp: number;
-  mastersSlain: number;
   relicsCollected: number;
   unlockedSpells: SpellCutId[];
+  unlockedCodexIds: string[];
   upgrades: UpgradeLevels;
   controls: ControlSettings;
   bestScores: Partial<Record<ChapterId, number>>;

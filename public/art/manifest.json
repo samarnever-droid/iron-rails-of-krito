@@ -1,0 +1,370 @@
+{
+  "project": "Tit — Act 1: Canyon Frontier & The Southern Garrison",
+  "artDirection": {
+    "style": "Grounded dark-cinematic painterly AAA realism (Attack on Titan meets Dishonored / Frostpunk / Arcane)",
+    "lightingContrast": "Dramatic chiaroscuro: warm golden oil-lantern amber & volcanic ember orange vs cold industrial gunmetal steel-blue & slate twilight shadows",
+    "constraints": [
+      "Zero baked text, logos, UI frames, or watermarks in any generated asset",
+      "Zero generic neon or cyberpunk hues",
+      "All PBR surface textures are 1024x1024 power-of-two, flat-lit orthographic, verified 2x2 seamless for THREE.RepeatWrapping"
+    ]
+  },
+  "palette": {
+    "ui": {
+      "bgObsidian": "#0E1115",
+      "panelSurface": "#161B21",
+      "panelSurfaceAlpha": "rgba(18, 22, 28, 0.86)",
+      "panelBorder": "#3B444E",
+      "panelAccentBrass": "#B38A4C",
+      "textPrimary": "#EDE2D0",
+      "textSecondary": "#B3A797",
+      "textMuted": "#777B80",
+      "accentLanternAmber": "#E89B3C",
+      "accentLanternGlow": "#FFB85C",
+      "accentEmberOrange": "#D94E28",
+      "accentDangerCrimson": "#A82A24",
+      "accentSteelBlue": "#4E6B80",
+      "accentGasGauge": "#6D9BB5",
+      "accentBladeSilver": "#C8D1D8",
+      "accentObjectiveGold": "#E3A84B",
+      "shadowDeep": "#07090C"
+    },
+    "worldMaterials": {
+      "canyonBasalt": "#3E3C3B",
+      "canyonOchre": "#8E5739",
+      "farmhouseCedar": "#5C4635",
+      "armoredGunmetal": "#42413F",
+      "tarnishedBrass": "#A37E44",
+      "volcanicAsh": "#373531",
+      "garrisonStone": "#544F49",
+      "titanCarapace": "#3B3430",
+      "titanMuscle": "#6E271E",
+      "titanEmberCore": "#E05A24"
+    },
+    "sceneLightingHarmony": {
+      "scene_1a_farmhouse": {
+        "keyLanternColor": "#FFB454",
+        "ambientFill": "#2E221B",
+        "windowStormRim": "#465B6E",
+        "fogColor": "#1A1410",
+        "mood": "Warm oil-lantern sanctuary turning into violent dust-choked timber collapse"
+      },
+      "scene_1b_rubble": {
+        "skyAmbient": "#3D4B59",
+        "horizonSun": "#D47A3C",
+        "cannonMuzzleEmissive": "#FF8C36",
+        "fogColor": "#2C2E33",
+        "mood": "Smoky twilight ash ruins under cold military steel & blinding railway artillery fire"
+      },
+      "scene_2_train": {
+        "cageLanternColor": "#E5953B",
+        "slitWindowCanyonRim": "#4A6278",
+        "interiorAmbient": "#171C22",
+        "fogColor": "#14181E",
+        "mood": "Claustrophobic rattling gunmetal troop car bathed in swaying amber cage-light"
+      },
+      "scene_3_garrison": {
+        "keySun": "#E0975B",
+        "hemisphereSky": "#53687A",
+        "hemisphereGround": "#4D3B2F",
+        "fogColor": "#3A3B40",
+        "mood": "Fortified grey-ochre stone training yard overlooking southern canyon storm clouds"
+      }
+    }
+  },
+  "assets": [
+    {
+      "id": "title_keyart",
+      "filename": "title_keyart.png",
+      "path": "/home/antigravity/Tit-assets/art/title_keyart.png",
+      "category": "key_art",
+      "dimensions": { "width": 1344, "height": 756 },
+      "aspectRatio": "16:9",
+      "sizeKB": 1462,
+      "colorSpace": "SRGBColorSpace",
+      "source": "gemini-nano-banana-3",
+      "usage": {
+        "target": "Title Screen / Main Menu full-bleed background plate (upper-left sky provides natural clean negative space for title typography and menu buttons)",
+        "uiNotes": "Apply subtle left-to-right dark gradient scrim (rgba(14,17,21,0.72) -> transparent) so title logo and navigation remain razor-sharp without obscuring Kreepa, the firing railway cannon train, or the southern colossi."
+      }
+    },
+    {
+      "id": "sky_canyon_dusk",
+      "filename": "sky_canyon_dusk.png",
+      "path": "/home/antigravity/Tit-assets/art/sky_canyon_dusk.png",
+      "category": "sky_backdrop",
+      "dimensions": { "width": 1344, "height": 756 },
+      "aspectRatio": "16:9",
+      "sizeKB": 1072,
+      "colorSpace": "SRGBColorSpace",
+      "source": "gemini-nano-banana-3",
+      "usage": {
+        "target": "Three.js sky backdrop / curved horizon cyclorama / equirectangular sky-dome blend for Scene 1B (Rubble), Scene 2 (Train slit window), and Scene 3 (Southern Garrison)",
+        "threejsNotes": "Load with texture.colorSpace = THREE.SRGBColorSpace; pair with exponential canyon ash fog (#2C2E33 to #3A3B40) matching the warm amber horizon haze at the bottom edge."
+      }
+    },
+    {
+      "id": "portrait_kreepa",
+      "filename": "portrait_kreepa.png",
+      "path": "/home/antigravity/Tit-assets/art/portrait_kreepa.png",
+      "category": "character_portrait",
+      "speakerId": "kreepa",
+      "emotion": "default_defiant",
+      "dimensions": { "width": 512, "height": 512 },
+      "aspectRatio": "1:1",
+      "sizeKB": 373,
+      "colorSpace": "SRGBColorSpace",
+      "source": "gemini-nano-banana-3",
+      "usage": {
+        "target": "Dialogue UI bust portrait for Kreepa (Scenes 1A, 1B, 2, 3 default/defiant lines)",
+        "accentColor": "#E89B3C"
+      }
+    },
+    {
+      "id": "portrait_kreepa_angry",
+      "filename": "portrait_kreepa_angry.png",
+      "path": "/home/antigravity/Tit-assets/art/portrait_kreepa_angry.png",
+      "category": "character_portrait",
+      "speakerId": "kreepa",
+      "emotion": "angry_combat_knife",
+      "dimensions": { "width": 512, "height": 512 },
+      "aspectRatio": "1:1",
+      "sizeKB": 394,
+      "colorSpace": "SRGBColorSpace",
+      "source": "gemini-nano-banana-3 (image-conditioned from portrait_kreepa)",
+      "usage": {
+        "target": "Dialogue UI bust portrait for Kreepa during high-intensity defiance ('I am NOT a slave!', knife-draw QTE, combat callouts, Ahil confrontation)",
+        "accentColor": "#D94E28"
+      }
+    },
+    {
+      "id": "portrait_ahil",
+      "filename": "portrait_ahil.png",
+      "path": "/home/antigravity/Tit-assets/art/portrait_ahil.png",
+      "category": "character_portrait",
+      "speakerId": "ahil",
+      "emotion": "cold_smirk",
+      "dimensions": { "width": 512, "height": 512 },
+      "aspectRatio": "1:1",
+      "sizeKB": 348,
+      "colorSpace": "SRGBColorSpace",
+      "source": "gemini-nano-banana-3",
+      "usage": {
+        "target": "Dialogue UI bust portrait for Ahil (Scene 1B rubble mockery/rifle standoff, Scene 2 armored train glare/smirk, Scene 3 garrison ambush)",
+        "accentColor": "#4E6B80"
+      }
+    },
+    {
+      "id": "portrait_general",
+      "filename": "portrait_general.png",
+      "path": "/home/antigravity/Tit-assets/art/portrait_general.png",
+      "category": "character_portrait",
+      "speakerId": "general",
+      "emotion": "stern_authoritative",
+      "dimensions": { "width": 512, "height": 512 },
+      "aspectRatio": "1:1",
+      "sizeKB": 348,
+      "colorSpace": "SRGBColorSpace",
+      "source": "gemini-nano-banana-3",
+      "usage": {
+        "target": "Dialogue UI bust portrait for Local General & Regional Judge (Scene 1B intervention, Scene 2 armored train warning, Scene 3 garrison briefings)",
+        "accentColor": "#B38A4C"
+      }
+    },
+    {
+      "id": "portrait_dad",
+      "filename": "portrait_dad.png",
+      "path": "/home/antigravity/Tit-assets/art/portrait_dad.png",
+      "category": "character_portrait",
+      "speakerId": "dad",
+      "emotion": "warm_lantern",
+      "dimensions": { "width": 512, "height": 512 },
+      "aspectRatio": "1:1",
+      "sizeKB": 390,
+      "colorSpace": "SRGBColorSpace",
+      "source": "gemini-nano-banana-3",
+      "usage": {
+        "target": "Dialogue UI bust portrait for Dad in Scene 1A (Village Krito farmhouse feast & stampede warning)",
+        "accentColor": "#E89B3C"
+      }
+    },
+    {
+      "id": "portrait_mom",
+      "filename": "portrait_mom.png",
+      "path": "/home/antigravity/Tit-assets/art/portrait_mom.png",
+      "category": "character_portrait",
+      "speakerId": "mom",
+      "emotion": "kind_composed",
+      "dimensions": { "width": 512, "height": 512 },
+      "aspectRatio": "1:1",
+      "sizeKB": 368,
+      "colorSpace": "SRGBColorSpace",
+      "source": "gemini-nano-banana-3",
+      "usage": {
+        "target": "Dialogue UI bust portrait for Mom in Scene 1A (Village Krito farmhouse table & escape warning)",
+        "accentColor": "#E89B3C"
+      }
+    },
+    {
+      "id": "portrait_soldier",
+      "filename": "portrait_soldier.png",
+      "path": "/home/antigravity/Tit-assets/art/portrait_soldier.png",
+      "category": "character_portrait",
+      "speakerId": "soldier_1",
+      "emotion": "grim_armored",
+      "dimensions": { "width": 512, "height": 512 },
+      "aspectRatio": "1:1",
+      "sizeKB": 371,
+      "colorSpace": "SRGBColorSpace",
+      "source": "gemini-nano-banana-3",
+      "usage": {
+        "target": "Dialogue UI bust portrait for Soldier 1 (Scene 1B rubble confrontation & prisoner-chain advance)",
+        "accentColor": "#63707A"
+      }
+    },
+    {
+      "id": "tex_canyon_rock",
+      "filename": "tex_canyon_rock.png",
+      "path": "/home/antigravity/Tit-assets/art/tex_canyon_rock.png",
+      "category": "pbr_albedo_texture",
+      "dimensions": { "width": 1024, "height": 1024 },
+      "aspectRatio": "1:1",
+      "sizeKB": 2185,
+      "seamless": true,
+      "colorSpace": "SRGBColorSpace",
+      "meanColor": "#5E493A",
+      "source": "gemini-nano-banana-3",
+      "usage": {
+        "target": "Canyon cliff walls, basalt spires, rocky frontier terrain, railway cliff embankments",
+        "threejsPBR": {
+          "wrapS": "RepeatWrapping",
+          "wrapT": "RepeatWrapping",
+          "recommendedRepeat": [4, 4],
+          "roughness": 0.92,
+          "metalness": 0.04,
+          "bumpScale": 0.18
+        }
+      }
+    },
+    {
+      "id": "tex_farmhouse_wood",
+      "filename": "tex_farmhouse_wood.png",
+      "path": "/home/antigravity/Tit-assets/art/tex_farmhouse_wood.png",
+      "category": "pbr_albedo_texture",
+      "dimensions": { "width": 1024, "height": 1024 },
+      "aspectRatio": "1:1",
+      "sizeKB": 1572,
+      "seamless": true,
+      "colorSpace": "SRGBColorSpace",
+      "meanColor": "#5C4635",
+      "source": "gemini-nano-banana-3",
+      "usage": {
+        "target": "Scene 1A farmhouse interior walls, floorboards, ceiling beams, dining table, wooden almirah shelter, Scene 3 wooden scaffolding & grapple towers",
+        "threejsPBR": {
+          "wrapS": "RepeatWrapping",
+          "wrapT": "RepeatWrapping",
+          "recommendedRepeat": [3, 3],
+          "roughness": 0.78,
+          "metalness": 0.06,
+          "bumpScale": 0.1
+        }
+      }
+    },
+    {
+      "id": "tex_armored_steel",
+      "filename": "tex_armored_steel.png",
+      "path": "/home/antigravity/Tit-assets/art/tex_armored_steel.png",
+      "category": "pbr_albedo_texture",
+      "dimensions": { "width": 1024, "height": 1024 },
+      "aspectRatio": "1:1",
+      "sizeKB": 1410,
+      "seamless": true,
+      "colorSpace": "SRGBColorSpace",
+      "meanColor": "#42413F",
+      "source": "gemini-nano-banana-3",
+      "usage": {
+        "target": "Armored locomotive, bomb-protected railway cannon turret, Scene 2 steel troop car interior walls/doors, Gas Rig tanks & industrial garrison structures",
+        "threejsPBR": {
+          "wrapS": "RepeatWrapping",
+          "wrapT": "RepeatWrapping",
+          "recommendedRepeat": [2, 2],
+          "roughness": 0.48,
+          "metalness": 0.78,
+          "bumpScale": 0.08
+        }
+      }
+    },
+    {
+      "id": "tex_ash_rubble",
+      "filename": "tex_ash_rubble.png",
+      "path": "/home/antigravity/Tit-assets/art/tex_ash_rubble.png",
+      "category": "pbr_albedo_texture",
+      "dimensions": { "width": 1024, "height": 1024 },
+      "aspectRatio": "1:1",
+      "sizeKB": 1975,
+      "seamless": true,
+      "colorSpace": "SRGBColorSpace",
+      "meanColor": "#373531",
+      "source": "gemini-nano-banana-3",
+      "usage": {
+        "target": "Scene 1B ruined Village Krito ground, scorched debris mounds, collapsed farmhouse floor rubble, Southern Breach crater ground",
+        "threejsPBR": {
+          "wrapS": "RepeatWrapping",
+          "wrapT": "RepeatWrapping",
+          "recommendedRepeat": [6, 6],
+          "roughness": 0.95,
+          "metalness": 0.02,
+          "bumpScale": 0.22
+        }
+      }
+    },
+    {
+      "id": "tex_garrison_stone",
+      "filename": "tex_garrison_stone.png",
+      "path": "/home/antigravity/Tit-assets/art/tex_garrison_stone.png",
+      "category": "pbr_albedo_texture",
+      "dimensions": { "width": 1024, "height": 1024 },
+      "aspectRatio": "1:1",
+      "sizeKB": 1479,
+      "seamless": true,
+      "colorSpace": "SRGBColorSpace",
+      "meanColor": "#544F49",
+      "source": "hybrid-local-synthesis (per asset-recovery.md after gemini-nano-banana-3 quota exhaustion; transfers real photographic mineral grain from tex_canyon_rock & tex_ash_rubble into mathematically seamless coursed ashlar masonry, verified 2x2 seam_diff_X=4.66 seam_diff_Y=1.50)",
+      "usage": {
+        "target": "Scene 3 Southern Garrison fortress walls, battlements, Gas Rig Training Yard stone courtyard/pillars, railway bridge piers",
+        "threejsPBR": {
+          "wrapS": "RepeatWrapping",
+          "wrapT": "RepeatWrapping",
+          "recommendedRepeat": [4, 2],
+          "roughness": 0.88,
+          "metalness": 0.05,
+          "bumpScale": 0.16
+        }
+      }
+    },
+    {
+      "id": "tex_monster_hide",
+      "filename": "tex_monster_hide.png",
+      "path": "/home/antigravity/Tit-assets/art/tex_monster_hide.png",
+      "category": "pbr_albedo_texture",
+      "dimensions": { "width": 1024, "height": 1024 },
+      "aspectRatio": "1:1",
+      "sizeKB": 1294,
+      "seamless": true,
+      "colorSpace": "SRGBColorSpace",
+      "meanColor": "#483832",
+      "source": "hybrid-local-synthesis (per asset-recovery.md after gemini-nano-banana-3 quota exhaustion; combines anisotropic fibrous muscle striations, interlocking keratin armored dermal plates, subtle ember fissure accents, and real surface grit from tex_canyon_rock & tex_ash_rubble, verified 2x2 seam_diff_X=4.54 seam_diff_Y=2.33)",
+      "usage": {
+        "target": "Colossal Titans & Runner Monsters dermal armor hide and exposed sinewy muscle surfaces (pair with slight emissive nape weak-spot highlight shader)",
+        "threejsPBR": {
+          "wrapS": "RepeatWrapping",
+          "wrapT": "RepeatWrapping",
+          "recommendedRepeat": [2, 2],
+          "roughness": 0.72,
+          "metalness": 0.08,
+          "bumpScale": 0.15
+        }
+      }
+    }
+  ]
+}

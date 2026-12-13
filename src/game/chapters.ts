@@ -2,13 +2,14 @@ import type {
   ChapterConfig,
   ChapterId,
   ControlSettings,
+  QualityTier,
   SaveData,
   SpellCutId,
   UpgradeKey,
   UpgradeLevels,
 } from './types';
 
-export const SAVE_STORAGE_KEY = 'ashen_vow_umbral_rig_save_v2';
+export const SAVE_STORAGE_KEY = 'iron_rails_of_krito_save_v1';
 
 export const MAX_UPGRADE_LEVEL = 5;
 
@@ -16,6 +17,11 @@ export const DEFAULT_CONTROL_SETTINGS: ControlSettings = {
   sensitivity: 0.75,
   invertX: false,
   invertY: false,
+  reducedMotion: false,
+  qualityTier: 'high',
+  masterVolume: 0.85,
+  musicVolume: 0.65,
+  sfxVolume: 0.9,
 };
 
 export interface UpgradeSpec {
@@ -30,32 +36,32 @@ export interface UpgradeSpec {
 export const UPGRADE_SPECS: UpgradeSpec[] = [
   {
     key: 'gasCapacity',
-    name: 'Aether-Ash Cylinders',
-    role: 'Extends Umbral Rig flight reserve & Spell-Cut fuel',
+    name: 'Pressurized Gas Cylinders',
+    role: 'Extends Gas Rig flight pressure reserve and Blade Art surge fuel',
     baseCost: 120,
     costStep: 90,
-    statLabel: (lvl) => `${100 + lvl * 25} Ash-Bar`,
+    statLabel: (lvl) => `${100 + lvl * 25} Bar`,
   },
   {
     key: 'winchTorque',
-    name: 'Umbral Tether Winches',
-    role: 'Snappier tether pull & extended grapple reach',
+    name: 'Braided Steel Winches',
+    role: 'Faster cable zip-reel pull and extended grapple hook range',
     baseCost: 140,
     costStep: 100,
     statLabel: (lvl) => `${58 + lvl * 7}m / +${lvl * 14}% pull`,
   },
   {
     key: 'bladeSteel',
-    name: 'Spell-Etched Riftblades',
-    role: 'Higher core sever damage, durability & Colossus punch power',
+    name: 'Frontier Tempered Blades',
+    role: 'Higher nape sever multiplier, edge durability, and spare scabbards',
     baseCost: 150,
     costStep: 110,
     statLabel: (lvl) => `${(1 + lvl * 0.22).toFixed(2)}x edge`,
   },
   {
     key: 'thrusterOutput',
-    name: 'Rift Vent Thrusters',
-    role: 'Higher burst velocity & tighter aerial flanking arcs',
+    name: 'Steam Nozzle Thrusters',
+    role: 'Greater burst velocity and tighter aerial flanking arcs',
     baseCost: 130,
     costStep: 95,
     statLabel: (lvl) => `+${lvl * 12}% thrust`,
@@ -76,219 +82,235 @@ export const SPELL_CUT_CATALOG: SpellCutCatalogEntry[] = [
   {
     id: 'rift_spiral',
     keyBind: '1',
-    name: 'Rift Spiral',
-    shortTag: 'Spiral Sever',
-    description: 'High-speed corkscrew sever that refunds Aether on Gold Ring cuts.',
+    name: 'Spiral Sever',
+    shortTag: 'Corkscrew Cut',
+    description: 'High-velocity spinning twin-blade cleave that vents back gas on Gold Ring severs.',
     cost: 0,
-    accentHex: '#38bdf8',
+    accentHex: '#e8a048',
   },
   {
     id: 'ash_blink',
     keyBind: '2',
-    name: 'Ash Blink',
-    shortTag: 'Shadow Flank',
-    description: 'Press Q-art [2] or cast mid-flight to shadow-step directly behind a target neck.',
+    name: 'Ash Dash',
+    shortTag: 'Flank Surge',
+    description: 'Overpressure steam burst that snaps Kreepa behind a locked beast’s nape.',
     cost: 160,
-    accentHex: '#c084fc',
+    accentHex: '#8ca8c4',
   },
   {
     id: 'crimson_arc',
     keyBind: '3',
-    name: 'Crimson Arc',
-    shortTag: 'Armor Cleave',
-    description: 'Unleashes a wide crimson blade wave that shatters Master armor and cleaves groups.',
+    name: 'Crimson Cleave',
+    shortTag: 'Carapace Break',
+    description: 'Wide superheated steel crescent that cracks Colossus bone armor and scatters packs.',
     cost: 260,
-    accentHex: '#f87171',
+    accentHex: '#e05228',
   },
 ];
 
 export const CHAPTERS: ChapterConfig[] = [
   {
-    id: 'umbral_dojo',
+    id: 'scene_1a_krito_feast',
     index: 0,
-    era: 'Act 0 · Interactive Tutorial',
-    title: 'Umbral Training Dojo',
-    location: 'Sunlit Shrine Courtyard',
+    category: 'story',
+    actLabel: 'Act I · Scene 1A',
+    title: 'Village Krito — The Last Meal',
+    subtitle: 'Canyon Road Farmhouse',
+    location: 'Village Krito Farmhouse',
+    environmentId: 'farmhouse',
+    sceneBanner: 'ACT I — SCENE 1A // VILLAGE KRITO: THE LAST MEAL',
     briefing:
-      'Master every Umbral Rig movement before hunting real Hollowborn. Practice WASD & Roof Vaults, Q/E Twin Tethers, Wall-Standing & Wall-Kicks on the gilded Climb Monoliths, unleash Spell-Cuts [1/2/3] & Colossus [G], and sever 3 Fake Demon-Automaton Constructs!',
-    objectiveLabel: 'Complete Dojo Drills & Sever Fake Constructs',
-    skyPreset: 'academy_dawn',
-    meritReward: 180,
-    parTimeSeconds: 95,
-    isTutorial: true,
-    titans: [
-      { archetype: 'iron_construct', x: 0, z: -28, height: 8.8, patrolRadius: 4, name: 'DOJO AUTOMATON I' },
-      { archetype: 'iron_construct', x: -24, z: -42, height: 9.2, patrolRadius: 5, name: 'DOJO AUTOMATON II' },
-      { archetype: 'iron_construct', x: 24, z: -42, height: 9.2, patrolRadius: 5, name: 'DOJO AUTOMATON III' },
-    ],
-    relics: [
-      { x: -20, y: 15.5, z: 6, loreTitle: 'Wall-Stand Scroll' },
-      { x: 20, y: 15.5, z: 6, loreTitle: 'Twin-Tether Seal' },
-      { x: 0, y: 19.5, z: -56, loreTitle: 'Dojo Master Emblem' },
-    ],
-    openingComms: {
-      speaker: 'Dojo Instructor Mira',
-      text: 'Welcome to the Umbral Dojo! Move [WASD], hook towers with [Q]/[E], cling to the Gilded Monoliths to Wall-Stand & [Space] Wall-Kick, test Spell-Cuts [1/2/3], and sever the Fake Constructs!',
-    },
-    midComms: {
-      speaker: 'Dojo Instructor Mira',
-      text: 'Sharp cut! Try pressing [Tab] to lock a Construct, flank behind its glowing nape halo, and strike when the Gold Ring closes — or trigger Colossus Form [G]!',
-    },
-    victoryComms: {
-      speaker: 'Dojo Instructor Mira',
-      text: 'All Dojo Drills mastered! Step through the Portal or select Act I · Veilridge Sky-Sanctuary to begin your vengeance.',
-    },
+      'Lantern light warms the wealthiest farmhouse along the southern canyon road. Conceal the small steel knife beneath your skirt, survive the sudden monster stampede tearing through Krito, and dive beneath the falling heirloom almirah before the roof collapses.',
+    objectiveLabel: 'Survive the Stampede on Village Krito',
+    isStoryScene: true,
+    startsWithGasRig: false,
+    startsWithBlades: false,
+    meritReward: 150,
+    parTimeSeconds: 120,
+    nextChapterId: 'scene_1b_railway_rubble',
+    titans: [],
+    relics: [],
   },
   {
-    id: 'veilridge_academy',
+    id: 'scene_1b_railway_rubble',
     index: 1,
-    era: 'Act I · Conscription',
-    title: 'Veilridge Sky-Sanctuary',
-    location: 'Sakura Terrace & Astral Orrery',
+    category: 'story',
+    actLabel: 'Act I · Scene 1B',
+    title: 'The Railway Cannons & The Rubble',
+    subtitle: 'Scorched Canyon Embankment',
+    location: 'Ruins of Village Krito',
+    environmentId: 'canyon_rubble',
+    sceneBanner: 'ACT I — SCENE 1B // THE RAILWAY CANNONS & THE RUBBLE',
     briefing:
-      'After the Hollowborn burned Oakhaven and took your family, Warden Vael dragged you to Veilridge Sky-Sanctuary. Master the Umbral Rig among the sakura groves and Astral Orrery, collect Forbidden Relics, and shatter the iron constructs.',
-    objectiveLabel: 'Shatter Training Constructs',
-    skyPreset: 'academy_dawn',
-    meritReward: 220,
-    parTimeSeconds: 75,
-    titans: [
-      { archetype: 'iron_construct', x: 0, z: -26, height: 8.5, patrolRadius: 6 },
-      { archetype: 'iron_construct', x: -24, z: -38, height: 9.0, patrolRadius: 8 },
-      { archetype: 'iron_construct', x: 24, z: -38, height: 9.0, patrolRadius: 8 },
-      { archetype: 'iron_construct', x: -20, z: -66, height: 10.5, patrolRadius: 10 },
-      { archetype: 'iron_construct', x: 20, z: -66, height: 10.5, patrolRadius: 10 },
-    ],
-    relics: [
-      { x: -24, y: 18.5, z: 10, loreTitle: 'Oakhaven Locket' },
-      { x: 32, y: 22.5, z: -16, loreTitle: 'Umbral Blueprint I' },
-      { x: 0, y: 25.5, z: -52, loreTitle: 'Astral Orrery Seal' },
-    ],
-    openingComms: {
-      speaker: 'Warden Vael',
-      text: 'Your family died weak in Oakhaven. Press Tab to tether-sling, flank with A/D, and strike in the Gold Ring — or press 2/3 once you master Spell-Cuts!',
-    },
-    midComms: {
-      speaker: 'Scholar Mira',
-      text: 'Psst — check the high towers for glowing Relics! They charge the forbidden Colossus Core hidden inside your rig.',
-    },
-    victoryComms: {
-      speaker: 'Warden Vael',
-      text: 'Hmph. You survived initiation. Leave the courtyard if you dare — the outer Ashfall Market is crawling with real Hollowborn.',
-    },
-  },
-  {
-    id: 'ashfall_district',
-    index: 2,
-    era: 'Act II · First Blood',
-    title: 'Ashfall Lantern Town',
-    location: 'Moonlight Canal & Crimson Pagoda',
-    briefing:
-      'Slip beyond the Sanctuary into the twilight Ashfall Lantern Canals. Swing across vermilion Torii bridges and glowing shoji rooftops, hunt Hollow Stalkers & Cinder Brutes, and charge your Colossus Awakening [G]!',
-    objectiveLabel: 'Hunt Hollowborn',
-    skyPreset: 'ashfall_dusk',
-    meritReward: 340,
+      'Armored railway cannons screech to a halt above the smoking ruins of Krito and obliterate the stampede. Dragged from the collapsed almirah by military scavengers, defy enslavement with the hidden dinner knife when iron chains close in.',
+    objectiveLabel: 'Defy Military Captivity in the Ruins',
+    isStoryScene: true,
+    startsWithGasRig: false,
+    startsWithBlades: false,
+    meritReward: 180,
     parTimeSeconds: 110,
-    titans: [
-      { archetype: 'hollow_stalker', x: -16, z: -32, height: 8.8, patrolRadius: 18 },
-      { archetype: 'hollow_stalker', x: 18, z: -36, height: 9.2, patrolRadius: 18 },
-      { archetype: 'cinder_brute', x: 0, z: -52, height: 13.0, patrolRadius: 14 },
-      { archetype: 'hollow_stalker', x: -32, z: -52, height: 9.6, patrolRadius: 20 },
-      { archetype: 'cinder_brute', x: 30, z: -52, height: 13.5, patrolRadius: 16 },
-    ],
-    relics: [
-      { x: -20, y: 17.5, z: -6, loreTitle: 'Lantern-Blade Fragment' },
-      { x: 0, y: 31.5, z: -68, loreTitle: 'Crimson Pagoda Rune' },
-      { x: 42, y: 18.2, z: -52, loreTitle: 'Vael’s Sealed Orders' },
-    ],
-    openingComms: {
-      speaker: 'Scholar Mira',
-      text: 'You left the Academy gates! Watch the rooftops for Relics — once your Colossus Gauge hits 100%, press G to unleash the Ashen Colossus!',
-    },
-    midComms: {
-      speaker: 'Scholar Mira',
-      text: 'They are retreating toward the clock spire! Use Ash Blink [2] to snap behind Brutes or Crimson Arc [3] to cleave through!',
-    },
-    victoryComms: {
-      speaker: 'Scholar Mira',
-      text: 'The district is yours — and Warden Vael knows you found the truth about Oakhaven. The Masters are coming for you.',
-    },
+    nextChapterId: 'scene_2_armored_train',
+    titans: [],
+    relics: [],
   },
   {
-    id: 'masters_spire',
+    id: 'scene_2_armored_train',
+    index: 2,
+    category: 'story',
+    actLabel: 'Act I · Scene 2',
+    title: 'The Armored Train',
+    subtitle: 'Southbound Steel Troop Car',
+    location: 'Armored Military Railway',
+    environmentId: 'armored_train',
+    sceneBanner: 'ACT I — SCENE 2 // THE ARMORED TRAIN — BOUND SOUTH',
+    briefing:
+      'Hurtling south past basalt cliffs inside a dim, rattling riveted-steel troop car, face the Regional General and Judge beneath the swaying cage lantern while Ahil glares across the aisle.',
+    objectiveLabel: 'Confront the General Aboard the Armored Train',
+    isStoryScene: true,
+    startsWithGasRig: false,
+    startsWithBlades: false,
+    meritReward: 160,
+    parTimeSeconds: 95,
+    nextChapterId: 'scene_3_garrison_yard',
+    titans: [],
+    relics: [],
+  },
+  {
+    id: 'scene_3_garrison_yard',
     index: 3,
-    era: 'Act III · Rebellion',
-    title: 'Blackwood Sky-Canopy',
-    location: 'Floating Rune-Islands & World-Trees',
+    category: 'story',
+    actLabel: 'Act I · Scene 3',
+    title: 'Southern Garrison & Breach',
+    subtitle: 'Gas Rig Training Yard',
+    location: 'Southern Garrison Fortress',
+    environmentId: 'garrison_yard',
+    sceneBanner: 'ACT I — SCENE 3 // SOUTHERN GARRISON: GAS RIG TRAINING YARD',
     briefing:
-      'You have surpassed Veilridge’s cruel doctrine. Arch-Blader Kaelen and Warden Vael wait among the 65m World-Trees, treehouse decks, and levitating jade rune-islands. Surpass your Masters and claim the Sovereign power!',
-    objectiveLabel: 'Defeat the Academy Masters',
-    skyPreset: 'blackwood_mist',
-    meritReward: 520,
-    parTimeSeconds: 130,
+      'Dropped unarmed into the fortified Southern Garrison under Ahil’s watchful hatred, master the pressurized Gas Rig and twin steel blades, survive Ahil’s sabotage ambush, and hold the Southern Breach alongside the Armored Railway Cannon against a colossal titan stampede.',
+    objectiveLabel: 'Master the Gas Rig & Repel the Southern Breach',
+    isStoryScene: false,
+    isTutorial: true,
+    startsWithGasRig: false,
+    startsWithBlades: false,
+    meritReward: 480,
+    parTimeSeconds: 240,
+    nextChapterId: 'mode_canyon_breach',
     titans: [
-      { archetype: 'rift_reaver', x: -20, z: -36, height: 13.8, patrolRadius: 24 },
-      { archetype: 'academy_master', x: 22, z: -38, height: 13.5, patrolRadius: 22, name: 'ARCH-BLADER KAELEN' },
-      { archetype: 'rift_reaver', x: -26, z: -62, height: 14.2, patrolRadius: 24 },
-      { archetype: 'academy_master', x: 0, z: -64, height: 15.5, patrolRadius: 20, name: 'WARDEN VAEL' },
+      { archetype: 'timber_dummy', x: -16, z: -20, height: 7.4, patrolRadius: 0, name: 'TIMBER TARGET I', wave: 1 },
+      { archetype: 'timber_dummy', x: 16, z: -20, height: 7.4, patrolRadius: 0, name: 'TIMBER TARGET II', wave: 1 },
+      { archetype: 'timber_dummy', x: -24, z: -42, height: 8.2, patrolRadius: 0, name: 'TIMBER TARGET III', wave: 1 },
+      { archetype: 'timber_dummy', x: 24, z: -42, height: 8.2, patrolRadius: 0, name: 'TIMBER TARGET IV', wave: 1 },
+      { archetype: 'ahil_rival', x: 0, z: -36, height: 1.85, patrolRadius: 18, name: 'CORPORAL AHIL', wave: 2 },
+      { archetype: 'titan_runner', x: -26, z: -56, height: 7.5, patrolRadius: 22, wave: 3 },
+      { archetype: 'titan_runner', x: 26, z: -56, height: 7.8, patrolRadius: 22, wave: 3 },
+      { archetype: 'titan_runner', x: -12, z: -64, height: 8.2, patrolRadius: 24, wave: 3 },
+      { archetype: 'titan_runner', x: 14, z: -64, height: 8.0, patrolRadius: 24, wave: 3 },
+      { archetype: 'titan_colossus', x: 0, z: -72, height: 15.0, patrolRadius: 20, name: 'ASHEN BREACH COLOSSUS', wave: 3 },
     ],
     relics: [
-      { x: 0, y: 19.5, z: -24, loreTitle: 'Jade Sky-Island Crest' },
-      { x: 24, y: 25.5, z: 0, loreTitle: 'Sovereign Heart Shard' },
-      { x: 0, y: 34.5, z: -56, loreTitle: 'Crown of Oakhaven' },
+      { x: -28, y: 18.5, z: -12, loreTitle: 'Krito Canyon Ledger', codexId: 'village_krito' },
+      { x: 28, y: 20.5, z: -28, loreTitle: 'Gas Rig Pressure Blueprint', codexId: 'gas_rig' },
+      { x: 0, y: 24.0, z: -58, loreTitle: 'General’s Sealed Dispatch', codexId: 'shadow_file' },
     ],
-    openingComms: {
-      speaker: 'Warden Vael',
-      text: 'A stray dog biting the hand that forged it? Come then — show me if your Spell-Cuts can pierce an Academy Master!',
-    },
-    midComms: {
-      speaker: 'Kael',
-      text: 'You took my family and locked us in cages. Now I am the monster you feared — press G when charged to crush them as a Colossus!',
-    },
-    victoryComms: {
-      speaker: 'Scholar Mira',
-      text: 'The Masters have fallen! Veilridge and the entire frontier are now open to your Freeroam rule.',
-    },
   },
   {
-    id: 'veilridge_freeroam',
+    id: 'mode_training_yard',
     index: 4,
-    era: 'Open Sandbox · Freeroam',
-    title: 'Sunspire Windmill Freeroam',
-    location: 'Sky-Windmills & Grand Aqueducts',
+    category: 'frontier',
+    actLabel: 'Frontier Mode · Drill',
+    title: 'Gas Rig Training Yard',
+    subtitle: 'Free Flight & Blade Drills',
+    location: 'Southern Garrison Yard',
+    environmentId: 'garrison_yard',
+    sceneBanner: 'FRONTIER DRILL // GAS RIG TRAINING YARD',
     briefing:
-      'Total golden-hour freedom: swing between giant spinning Ghibli Sky-Windmills, race atop sunlit stone aqueducts, collect 6 Forbidden Relics, farm Hunter Killstreaks, and transform into a 14m Colossus [G] anytime!',
-    objectiveLabel: 'Freeroam · Hunt & Explore',
-    skyPreset: 'eclipse_citadel',
-    meritReward: 680,
-    parTimeSeconds: 180,
-    isFreeroam: true,
+      'Unlimited aerial maneuvering practice: chain dual grapple swings up to 78 m/s through elevated gate rings, practice wall-kicks off stone monoliths, and sever respawnable timber titan targets.',
+    objectiveLabel: 'Complete Aerial Flight Course & Sever Timber Targets',
+    isStoryScene: false,
+    isTutorial: true,
+    startsWithGasRig: true,
+    startsWithBlades: true,
+    meritReward: 220,
+    parTimeSeconds: 95,
+    nextChapterId: 'mode_canyon_breach',
     titans: [
-      { archetype: 'hollow_stalker', x: -24, z: -28, height: 9.2, patrolRadius: 22 },
-      { archetype: 'rift_reaver', x: 24, z: -32, height: 13.5, patrolRadius: 26 },
-      { archetype: 'academy_master', x: -30, z: -56, height: 14.0, patrolRadius: 22, name: 'ROGUE MASTER VEX' },
-      { archetype: 'abyssal_sovereign', x: 0, z: -58, height: 18.0, patrolRadius: 22, name: 'ABYSSAL SOVEREIGN' },
-      { archetype: 'cinder_brute', x: 30, z: -54, height: 13.2, patrolRadius: 18 },
+      { archetype: 'timber_dummy', x: 0, z: -24, height: 7.8, patrolRadius: 0, name: 'GARRISON DUMMY I' },
+      { archetype: 'timber_dummy', x: -24, z: -38, height: 8.4, patrolRadius: 0, name: 'GARRISON DUMMY II' },
+      { archetype: 'timber_dummy', x: 24, z: -38, height: 8.4, patrolRadius: 0, name: 'GARRISON DUMMY III' },
+      { archetype: 'timber_dummy', x: 0, z: -54, height: 9.2, patrolRadius: 0, name: 'GARRISON DUMMY IV' },
     ],
     relics: [
-      { x: -22, y: 14.5, z: 16, loreTitle: 'Windmill Gate Sigil' },
-      { x: 22, y: 15.5, z: 16, loreTitle: 'Hunter’s Ledger' },
-      { x: -34, y: 27.5, z: -14, loreTitle: 'West Windmill Crest' },
-      { x: 34, y: 28.5, z: -14, loreTitle: 'East Windmill Core' },
-      { x: 0, y: 31.0, z: -72, loreTitle: 'Sunspire Apex Relic' },
-      { x: 0, y: 16.0, z: 56, loreTitle: 'Oakhaven Memory' },
+      { x: -22, y: 16.5, z: 6, loreTitle: 'Winch Tension Manual' },
+      { x: 22, y: 16.5, z: 6, loreTitle: 'Blade Temper Stamp' },
+      { x: 0, y: 22.0, z: -52, loreTitle: 'Garrison Crest' },
     ],
-    openingComms: {
-      speaker: 'Freeroam Active',
-      text: 'Colossus Core is CHARGED! Press G to become a 14m Ashen Colossus, 1/2/3 for Spell-Cuts, explore rooftops for 6 Relics, and hunt Masters endlessly!',
-    },
-    midComms: {
-      speaker: 'Scholar Mira',
-      text: 'New Hollowborn & Rival Masters are entering the district! Chain kills to climb to Ashen Sovereign rank!',
-    },
-    victoryComms: {
-      speaker: 'Kael',
-      text: 'The Sovereign falls — and the frontier bows to the Ashen Vow.',
-    },
+  },
+  {
+    id: 'mode_canyon_breach',
+    index: 5,
+    category: 'frontier',
+    actLabel: 'Frontier Mode · Siege',
+    title: 'Canyon Railway Defense',
+    subtitle: 'Fortified Southern Spur',
+    location: 'Canyon Railway Spur',
+    environmentId: 'garrison_yard',
+    sceneBanner: 'FRONTIER SIEGE // CANYON RAILWAY DEFENSE',
+    briefing:
+      'Hold the fortified railway line against escalating waves of agile Titan Runners, flanking Stalkers, and an Armored Colossus. Charge the Railway Cannon Volley [G] to shatter heavy carapace plates.',
+    objectiveLabel: 'Defend the Armored Railway Line',
+    isStoryScene: false,
+    startsWithGasRig: true,
+    startsWithBlades: true,
+    meritReward: 380,
+    parTimeSeconds: 150,
+    nextChapterId: 'mode_endless_hunt',
+    titans: [
+      { archetype: 'titan_runner', x: -22, z: -32, height: 7.4, patrolRadius: 20 },
+      { archetype: 'titan_runner', x: 22, z: -34, height: 7.8, patrolRadius: 20 },
+      { archetype: 'titan_stalker', x: -30, z: -52, height: 10.2, patrolRadius: 24 },
+      { archetype: 'titan_stalker', x: 30, z: -52, height: 10.5, patrolRadius: 24 },
+      { archetype: 'titan_colossus', x: 0, z: -64, height: 15.0, patrolRadius: 20, name: 'CANYON BREACH COLOSSUS' },
+    ],
+    relics: [
+      { x: -26, y: 18.0, z: -10, loreTitle: 'Artillery Spotter Lens' },
+      { x: 26, y: 21.0, z: -34, loreTitle: 'Railroad Engineer Seal' },
+      { x: 0, y: 25.0, z: -62, loreTitle: 'Southern Watch Token' },
+    ],
+  },
+  {
+    id: 'mode_endless_hunt',
+    index: 6,
+    category: 'frontier',
+    actLabel: 'Frontier Mode · Endless',
+    title: 'Southern Frontier — Endless Hunt',
+    subtitle: 'Infinite Escalating Stampede',
+    location: 'Southern Frontier Gorge',
+    environmentId: 'garrison_yard',
+    sceneBanner: 'ENDLESS HUNT // SOUTHERN FRONTIER',
+    briefing:
+      'Infinite escalating waves of monsters pouring out of the south. Chain high-velocity Gold Ring nape severs, call armored railway artillery strikes, gather canyon relics, and farm Merit for the Armory Forge.',
+    objectiveLabel: 'Survive & Hunt Endless Southern Stampedes',
+    isStoryScene: false,
+    isFreeroam: true,
+    startsWithGasRig: true,
+    startsWithBlades: true,
+    meritReward: 550,
+    parTimeSeconds: 210,
+    nextChapterId: null,
+    titans: [
+      { archetype: 'titan_runner', x: -20, z: -30, height: 7.5, patrolRadius: 22 },
+      { archetype: 'titan_runner', x: 20, z: -32, height: 7.8, patrolRadius: 22 },
+      { archetype: 'titan_stalker', x: -28, z: -52, height: 10.4, patrolRadius: 26 },
+      { archetype: 'titan_stalker', x: 28, z: -54, height: 10.8, patrolRadius: 26 },
+      { archetype: 'titan_colossus', x: 0, z: -66, height: 15.5, patrolRadius: 22, name: 'SOVEREIGN COLOSSUS' },
+    ],
+    relics: [
+      { x: -24, y: 15.0, z: 14, loreTitle: 'Surveyor’s Compass' },
+      { x: 24, y: 16.0, z: 14, loreTitle: 'Krito Harvest Seal' },
+      { x: -34, y: 24.0, z: -22, loreTitle: 'West Bastion Spike' },
+      { x: 34, y: 24.0, z: -22, loreTitle: 'East Bastion Spike' },
+      { x: 0, y: 28.0, z: -68, loreTitle: 'Southern Breach Banner' },
+    ],
   },
 ];
 
@@ -296,14 +318,26 @@ export function getChapterById(id: ChapterId): ChapterConfig {
   return CHAPTERS.find((c) => c.id === id) ?? CHAPTERS[0];
 }
 
+export function getNextChapterId(id: ChapterId): ChapterId | null {
+  return getChapterById(id).nextChapterId;
+}
+
+export function getStoryChapters(): ChapterConfig[] {
+  return CHAPTERS.filter((c) => c.category === 'story');
+}
+
+export function getFrontierChapters(): ChapterConfig[] {
+  return CHAPTERS.filter((c) => c.category === 'frontier');
+}
+
 export function getDefaultSaveData(): SaveData {
   return {
-    highestUnlockedChapter: 4, // All 5 places (Dojo + Acts I-III + Freeroam) accessible immediately!
+    highestUnlockedChapter: CHAPTERS.length - 1,
     merit: 200,
     hunterXp: 0,
-    mastersSlain: 0,
     relicsCollected: 0,
     unlockedSpells: ['rift_spiral', 'ash_blink'],
+    unlockedCodexIds: ['kreepa', 'village_krito', 'armored_railway'],
     upgrades: {
       gasCapacity: 0,
       winchTorque: 0,
@@ -316,8 +350,30 @@ export function getDefaultSaveData(): SaveData {
   };
 }
 
+function clampQualityTier(val: unknown): QualityTier {
+  if (val === 'low' || val === 'mid' || val === 'high') return val;
+  if (val === 'medium') return 'mid';
+  if (val === 'ultra') return 'high';
+  return DEFAULT_CONTROL_SETTINGS.qualityTier;
+}
+
+function clampUnit(val: unknown, fallback: number): number {
+  const n = Number(val);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.max(0, Math.min(1, n));
+}
+
+function clampUpgrade(val: unknown): number {
+  const n = Number(val ?? 0);
+  if (!Number.isFinite(n)) return 0;
+  return Math.max(0, Math.min(MAX_UPGRADE_LEVEL, Math.floor(n)));
+}
+
 export function loadSaveData(): SaveData {
   try {
+    if (typeof window === 'undefined' || !window.localStorage) {
+      return getDefaultSaveData();
+    }
     const raw = window.localStorage.getItem(SAVE_STORAGE_KEY);
     if (!raw) return getDefaultSaveData();
     const parsed = JSON.parse(raw) as Partial<SaveData>;
@@ -335,16 +391,25 @@ export function loadSaveData(): SaveData {
       : def.unlockedSpells;
     if (!validSpells.includes('rift_spiral')) validSpells.unshift('rift_spiral');
 
+    const unlockedCodexIds = Array.isArray(parsed.unlockedCodexIds)
+      ? Array.from(new Set([...def.unlockedCodexIds, ...parsed.unlockedCodexIds.map(String)]))
+      : def.unlockedCodexIds;
+
+    const validChapterIds = new Set<string>(CHAPTERS.map((c) => c.id));
+    const completedChapters: ChapterId[] = Array.isArray(parsed.completedChapters)
+      ? parsed.completedChapters.filter((id): id is ChapterId => validChapterIds.has(String(id)))
+      : [];
+
     return {
       highestUnlockedChapter: Math.max(
-        4,
-        Math.min(CHAPTERS.length - 1, Number(parsed.highestUnlockedChapter ?? 4)),
+        CHAPTERS.length - 1,
+        Math.min(CHAPTERS.length - 1, Number(parsed.highestUnlockedChapter ?? CHAPTERS.length - 1)),
       ),
       merit: Math.max(0, Number(parsed.merit ?? def.merit)),
       hunterXp: Math.max(0, Number(parsed.hunterXp ?? 0)),
-      mastersSlain: Math.max(0, Number(parsed.mastersSlain ?? 0)),
       relicsCollected: Math.max(0, Number(parsed.relicsCollected ?? 0)),
       unlockedSpells: validSpells,
+      unlockedCodexIds,
       upgrades: {
         gasCapacity: clampUpgrade(parsed.upgrades?.gasCapacity),
         winchTorque: clampUpgrade(parsed.upgrades?.winchTorque),
@@ -355,9 +420,14 @@ export function loadSaveData(): SaveData {
         sensitivity,
         invertX: Boolean(parsed.controls?.invertX ?? DEFAULT_CONTROL_SETTINGS.invertX),
         invertY: Boolean(parsed.controls?.invertY ?? DEFAULT_CONTROL_SETTINGS.invertY),
+        reducedMotion: Boolean(parsed.controls?.reducedMotion ?? DEFAULT_CONTROL_SETTINGS.reducedMotion),
+        qualityTier: clampQualityTier(parsed.controls?.qualityTier),
+        masterVolume: clampUnit(parsed.controls?.masterVolume, DEFAULT_CONTROL_SETTINGS.masterVolume),
+        musicVolume: clampUnit(parsed.controls?.musicVolume, DEFAULT_CONTROL_SETTINGS.musicVolume),
+        sfxVolume: clampUnit(parsed.controls?.sfxVolume, DEFAULT_CONTROL_SETTINGS.sfxVolume),
       },
       bestScores: parsed.bestScores ?? {},
-      completedChapters: Array.isArray(parsed.completedChapters) ? parsed.completedChapters : [],
+      completedChapters,
     };
   } catch {
     return getDefaultSaveData();
@@ -366,16 +436,12 @@ export function loadSaveData(): SaveData {
 
 export function persistSaveData(save: SaveData): void {
   try {
-    window.localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(save));
+    if (typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(save));
+    }
   } catch {
     // Ignore storage quota errors in sandboxed iframes
   }
-}
-
-function clampUpgrade(val: unknown): number {
-  const n = Number(val ?? 0);
-  if (!Number.isFinite(n)) return 0;
-  return Math.max(0, Math.min(MAX_UPGRADE_LEVEL, Math.floor(n)));
 }
 
 export function getUpgradeCost(key: UpgradeKey, currentLevel: number): number {
@@ -408,5 +474,13 @@ export function unlockSpellInSave(save: SaveData, spellId: SpellCutId): SaveData
     ...save,
     merit: save.merit - spec.cost,
     unlockedSpells: [...save.unlockedSpells, spellId],
+  };
+}
+
+export function unlockCodexEntryInSave(save: SaveData, entryId: string): SaveData {
+  if (save.unlockedCodexIds.includes(entryId)) return save;
+  return {
+    ...save,
+    unlockedCodexIds: [...save.unlockedCodexIds, entryId],
   };
 }

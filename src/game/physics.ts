@@ -1116,4 +1116,258 @@ export function stepSpring(
   return { value: nextVal, velocity: nextVel };
 }
 
+export interface CoyoteJumpBufferState {
+  coyoteTimer: number;
+  jumpBufferTimer: number;
+}
+
+export interface CoyoteJumpBufferResult extends CoyoteJumpBufferState {
+  shouldJump: boolean;
+}
+
+/**
+ * Pure coyote-time (0.12s) and jump-input-buffer (0.12s) helper so jumps
+ * right after leaving a ledge or just before touchdown never drop inputs.
+ */
+export function stepCoyoteJumpBuffer(
+  state: CoyoteJumpBufferState,
+  groundedOrWall: boolean,
+  jumpJustPressed: boolean,
+  dt: number,
+  coyoteWindow = 0.12,
+  bufferWindow = 0.12,
+): CoyoteJumpBufferResult {
+  const safeDt = clamp(dt, 0.0001, 0.05);
+  let coyoteTimer = groundedOrWall ? coyoteWindow : Math.max(0, state.coyoteTimer - safeDt);
+  let jumpBufferTimer = jumpJustPressed
+    ? bufferWindow
+    : Math.max(0, state.jumpBufferTimer - safeDt);
+
+  let shouldJump = false;
+  if (coyoteTimer > 0 && jumpBufferTimer > 0) {
+    shouldJump = true;
+    coyoteTimer = 0;
+    jumpBufferTimer = 0;
+  }
+
+  return { coyoteTimer, jumpBufferTimer, shouldJump };
+}
+
+export interface HallwayBeamObstacle {
+  id: string;
+  z: number;
+  minX: number;
+  maxX: number;
+  fallen: boolean;
+  cleared?: boolean;
+}
+
+export interface HallwaySprintInput {
+  pos: Vec3;
+  vel: Vec3;
+  moveForward: number; // -1..1 (forward runs down -Z toward shelter)
+  moveRight: number; // -1..1 (dodge left/right)
+  sprintHeld: boolean;
+  stumbleTimer: number;
+  obstacles: HallwayBeamObstacle[];
+  halfWidth: number;
+  startZ: number;
+  diveTriggerZ: number;
+  endZ: number;
+  dt: number;
+}
+
+export interface HallwaySprintResult {
+  pos: Vec3;
+  vel: Vec3;
+  speed: number;
+  stumbleTimer: number;
+  hitBeamId: string | null;
+  reachedDiveZone: boolean;
+  progress: number; // 0..1 down the hallway
+}
+
+/**
+ * Pure, deterministic grounded sprint & lateral dodge physics for Scene 1A's
+ * 28m collapsing farmhouse hallway escape toward the falling wooden almirah.
+ */
+export function stepHallwaySprint(input: HallwaySprintInput): HallwaySprintResult {
+  const dt = clamp(input.dt, 0.0001, 0.05);
+  const pos: Vec3 = { ...input.pos };
+  const vel: Vec3 = { ...input.vel };
+  let stumbleTimer = Math.max(0, input.stumbleTimer - dt);
+  let hitBeamId: string | null = null;
+
+  const stumbleMult = stumbleTimer > 0 ? 0.45 : 1.0;
+  const forwardIntent = clamp(input.moveForward, -0.35, 1.0);
+  const lateralIntent = clamp(input.moveRight, -1.0, 1.0);
+  const maxRunSpeed = (input.sprintHeld ? 10.6 : 7.8) * stumbleMult;
+  const maxStrafeSpeed = 6.2 * stumbleMult;
+
+  // Always allow brisk forward escape along -Z (with slight panic momentum if holding forward)
+  const targetVz = -forwardIntent * maxRunSpeed;
+  const targetVx = lateralIntent * maxStrafeSpeed;
+
+  const accel = 14.0;
+  const factor = 1 - Math.exp(-accel * dt);
+  vel.x += (targetVx - vel.x) * factor;
+  vel.z += (targetVz - vel.z) * factor;
+  vel.y = 0;
+
+  pos.x += vel.x * dt;
+  pos.z += vel.z * dt;
+  pos.y = 0;
+
+  // Keep Kreepa cleanly inside the splintering timber hallway walls
+  const usableHalfW = Math.max(0.4, input.halfWidth - PLAYER_RADIUS * 0.85);
+  if (pos.x < -usableHalfW) {
+    pos.x = -usableHalfW;
+    if (vel.x < 0) vel.x = 0;
+  } else if (pos.x > usableHalfW) {
+    pos.x = usableHalfW;
+    if (vel.x > 0) vel.x = 0;
+  }
+
+  // Clamp along hallway corridor length
+  if (pos.z > input.startZ) {
+    pos.z = input.startZ;
+    if (vel.z > 0) vel.z = 0;
+  } else if (pos.z < input.endZ) {
+    pos.z = input.endZ;
+    if (vel.z < 0) vel.z = 0;
+  }
+
+  // Check fallen ceiling beam collisions (stumble + pushback, never hard-lock!)
+  for (let i = 0; i < input.obstacles.length; i++) {
+    const beam = input.obstacles[i];
+    if (!beam.fallen || beam.cleared) continue;
+    const zGap = Math.abs(pos.z - beam.z);
+    if (zGap < 0.72 && pos.x + PLAYER_RADIUS * 0.7 > beam.minX && pos.x - PLAYER_RADIUS * 0.7 < beam.maxX) {
+      hitBeamId = beam.id;
+      stumbleTimer = 0.55;
+      // Slide Kreepa cleanly toward the open gap side of the hallway
+      const beamCenter = (beam.minX + beam.maxX) * 0.5;
+      const pushDir = beamCenter >= 0 ? -1 : 1;
+      pos.x = clamp(pos.x + pushDir * 0.65, -usableHalfW, usableHalfW);
+      pos.z = Math.min(input.startZ, beam.z + 0.85);
+      vel.z = Math.max(vel.z, 2.0);
+      break;
+    }
+  }
+
+  const totalDist = Math.max(1.0, input.startZ - input.diveTriggerZ);
+  const progress = clamp((input.startZ - pos.z) / totalDist, 0, 1);
+
+  return {
+    pos,
+    vel,
+    speed: Math.hypot(vel.x, vel.z),
+    stumbleTimer,
+    hitBeamId,
+    reachedDiveZone: pos.z <= input.diveTriggerZ,
+    progress,
+  };
+}
+
+export interface GrappleAnchorCandidate {
+  position: Vec3;
+  targetTitanId?: string | null;
+  targetPart?: 'world' | 'body' | 'nape';
+  priorityBonus?: number;
+}
+
+export interface SelectedGrappleCandidate {
+  position: Vec3;
+  distance: number;
+  score: number;
+  targetTitanId: string | null;
+  targetPart: 'world' | 'body' | 'nape';
+}
+
+/**
+ * Pure deterministic Gas Rig grapple target selector for independent Left ('left'),
+ * Right ('right'), or Center ('center') anchor locks.
+ * Balances forward camera alignment, requested side bias, height advantage, and range.
+ */
+export function selectGrappleCandidate(
+  origin: Vec3,
+  cameraForward: Vec3,
+  cameraRight: Vec3,
+  candidates: readonly GrappleAnchorCandidate[],
+  maxRange: number,
+  side: 'left' | 'right' | 'center',
+  colliders: readonly AABB[] = [],
+): SelectedGrappleCandidate | null {
+  const fwdLen = Math.hypot(cameraForward.x, cameraForward.y, cameraForward.z) || 1;
+  const fx = cameraForward.x / fwdLen;
+  const fy = cameraForward.y / fwdLen;
+  const fz = cameraForward.z / fwdLen;
+
+  const rLen = Math.hypot(cameraRight.x, cameraRight.y, cameraRight.z) || 1;
+  const rx = cameraRight.x / rLen;
+  const ry = cameraRight.y / rLen;
+  const rz = cameraRight.z / rLen;
+
+  let best: SelectedGrappleCandidate | null = null;
+
+  for (let i = 0; i < candidates.length; i++) {
+    const c = candidates[i];
+    const dx = c.position.x - origin.x;
+    const dy = c.position.y - origin.y;
+    const dz = c.position.z - origin.z;
+    const dist = Math.hypot(dx, dy, dz);
+    if (dist < 3.2 || dist > maxRange) continue;
+
+    const invD = 1 / dist;
+    const nx = dx * invD;
+    const ny = dy * invD;
+    const nz = dz * invD;
+
+    const dotFwd = nx * fx + ny * fy + nz * fz;
+    if (dotFwd < 0.22) continue;
+
+    const dotRight = nx * rx + ny * ry + nz * rz;
+    if (side === 'left' && dotRight > 0.32) continue;
+    if (side === 'right' && dotRight < -0.32) continue;
+
+    // Slight line-of-sight penalty if an intermediate solid collider blocks the cable
+    let obstructedPenalty = 0;
+    for (let k = 0; k < colliders.length; k++) {
+      const hitT = segmentIntersectsAABB(origin, c.position, colliders[k], 0.15);
+      if (hitT !== null && hitT > 0.05 && hitT < 0.88) {
+        obstructedPenalty = 0.55;
+        break;
+      }
+    }
+
+    const sideFit =
+      side === 'left'
+        ? clamp(-dotRight * 0.45 + 0.2, -0.35, 0.55)
+        : side === 'right'
+          ? clamp(dotRight * 0.45 + 0.2, -0.35, 0.55)
+          : 0.35 - Math.abs(dotRight) * 0.4;
+
+    const sweetRange = 1 - Math.abs(dist - maxRange * 0.52) / maxRange;
+    const elevationBonus = dy > 1.5 ? Math.min(0.32, dy * 0.015) : -0.15;
+    const titanBonus = c.targetTitanId ? 0.36 : 0;
+    const priority = c.priorityBonus ?? 0;
+
+    const score =
+      dotFwd * 2.1 + sideFit + sweetRange * 0.65 + elevationBonus + titanBonus + priority - obstructedPenalty;
+
+    if (!best || score > best.score) {
+      best = {
+        position: { ...c.position },
+        distance: dist,
+        score,
+        targetTitanId: c.targetTitanId ?? null,
+        targetPart: c.targetPart ?? 'world',
+      };
+    }
+  }
+
+  return best;
+}
+
+
 

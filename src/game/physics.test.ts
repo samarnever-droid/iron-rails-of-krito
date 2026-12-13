@@ -628,5 +628,109 @@ test('magnetic wall-standing holds stationary without falling, climbs with W, an
   assert.ok(state.pos.y >= 9.95, `expected hunter standing atop y=10 roof, got y=${state.pos.y}`);
 });
 
+test('stepCoyoteJumpBuffer preserves late ledge jumps and early pre-land jump presses', async () => {
+  const { stepCoyoteJumpBuffer } = await import('./physics');
+
+  // Walk off a ledge and press jump 0.08s later -> still jumps cleanly!
+  let state = stepCoyoteJumpBuffer({ coyoteTimer: 0, jumpBufferTimer: 0 }, true, false, 0.016);
+  state = stepCoyoteJumpBuffer(state, false, false, 0.08);
+  assert.equal(state.shouldJump, false);
+  const coyoteJump = stepCoyoteJumpBuffer(state, false, true, 0.016);
+  assert.equal(coyoteJump.shouldJump, true, 'expected coyote-time jump within 0.12s of leaving ledge');
+
+  // Press jump 0.06s before landing -> fires immediately upon touchdown!
+  const buffered = stepCoyoteJumpBuffer({ coyoteTimer: 0, jumpBufferTimer: 0 }, false, true, 0.016);
+  assert.equal(buffered.shouldJump, false);
+  const onLand = stepCoyoteJumpBuffer(buffered, true, false, 0.06);
+  assert.equal(onLand.shouldJump, true, 'expected buffered jump to fire on touchdown');
+});
+
+test('stepHallwaySprint advances Kreepa down 28m hallway, dodges beams, and reaches almirah dive zone', async () => {
+  const { stepHallwaySprint } = await import('./physics');
+  const obstacles = [
+    { id: 'beam_0', z: -8, minX: -1.8, maxX: 0.2, fallen: true },
+    { id: 'beam_1', z: -15, minX: -0.2, maxX: 1.8, fallen: true },
+  ];
+
+  // Sprinting straight into beam_0 triggers stumble and nudges toward open right side
+  const hitRes = stepHallwaySprint({
+    pos: { x: -0.5, y: 0, z: -7.5 },
+    vel: { x: 0, y: 0, z: -9 },
+    moveForward: 1,
+    moveRight: 0,
+    sprintHeld: true,
+    stumbleTimer: 0,
+    obstacles,
+    halfWidth: 1.8,
+    startZ: 0,
+    diveTriggerZ: -21.5,
+    endZ: -24,
+    dt: 0.03,
+  });
+  assert.equal(hitRes.hitBeamId, 'beam_0');
+  assert.ok(hitRes.stumbleTimer > 0.3, 'expected stumble timer after clipping fallen beam');
+
+  // Weaving around beams cleanly reaches the almirah dive trigger zone
+  let pos = { x: 0.9, y: 0, z: 0 };
+  let vel = { x: 0, y: 0, z: 0 };
+  let stumble = 0;
+  let reached = false;
+  for (let i = 0; i < 180; i++) {
+    const moveRight = pos.z > -11 ? 0.8 : -0.9;
+    const res = stepHallwaySprint({
+      pos,
+      vel,
+      moveForward: 1,
+      moveRight,
+      sprintHeld: true,
+      stumbleTimer: stumble,
+      obstacles,
+      halfWidth: 1.8,
+      startZ: 0,
+      diveTriggerZ: -21.5,
+      endZ: -24,
+      dt: 1 / 60,
+    });
+    pos = res.pos;
+    vel = res.vel;
+    stumble = res.stumbleTimer;
+    if (res.reachedDiveZone) {
+      reached = true;
+      break;
+    }
+  }
+  assert.equal(reached, true, `expected Kreepa to reach dive zone z<=-21.5, ended at z=${pos.z}`);
+});
+
+test('selectGrappleCandidate separates left and right anchors cleanly within range', async () => {
+  const { selectGrappleCandidate } = await import('./physics');
+  const candidates = [
+    { position: { x: -12, y: 16, z: -20 }, targetPart: 'world' as const },
+    { position: { x: 12, y: 16, z: -20 }, targetPart: 'world' as const },
+    { position: { x: 0, y: 10, z: 25 }, targetPart: 'world' as const }, // behind player
+  ];
+
+  const left = selectGrappleCandidate(
+    { x: 0, y: 2, z: 0 },
+    { x: 0, y: 0.2, z: -0.98 },
+    { x: 1, y: 0, z: 0 },
+    candidates,
+    58,
+    'left',
+  );
+  const right = selectGrappleCandidate(
+    { x: 0, y: 2, z: 0 },
+    { x: 0, y: 0.2, z: -0.98 },
+    { x: 1, y: 0, z: 0 },
+    candidates,
+    58,
+    'right',
+  );
+
+  assert.ok(left && left.position.x < 0, 'expected left hook candidate on negative X side');
+  assert.ok(right && right.position.x > 0, 'expected right hook candidate on positive X side');
+});
+
+
 
 

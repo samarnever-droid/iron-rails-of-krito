@@ -1,6 +1,5 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
-  CHAPTERS,
   getUpgradeCost,
   MAX_UPGRADE_LEVEL,
   SPELL_CUT_CATALOG,
@@ -8,127 +7,420 @@ import {
 } from '../game/chapters';
 import { computeHunterRank } from '../game/physics';
 import type {
-  ChapterId,
   ControlSettings,
+  QualityTier,
   RunSummary,
   SaveData,
   SpellCutId,
   UpgradeKey,
 } from '../game/types';
+import { CONTROL_BINDING_GROUPS } from '../ui/HudTypes';
+import { formatClock } from '../ui/theme';
+import {
+  BladeArtIcon,
+  ChaptersIcon,
+  CodexIcon,
+  ControlsIcon,
+  CrossedBladesIcon,
+  ForgeIcon,
+  IronRailsLockup,
+  MuteIcon,
+  RestartIcon,
+  SettingsIcon,
+} from './Emblems';
+import { ChapterSelectModal } from './ChapterSelectModal';
 
-interface TimelineModalProps {
-  save: SaveData;
-  selectedChapterId: ChapterId;
-  onSelectChapter: (id: ChapterId) => void;
-  onDeployChapter: (id: ChapterId) => void;
+/* ── Shared Settings Panel (used in both standalone SettingsModal & PauseModal) ── */
+
+export interface SettingsPanelProps {
+  controls: ControlSettings;
+  ambienceVolume?: number;
+  showTouchControls?: boolean;
+  muted?: boolean;
+  onChangeControls: (controls: ControlSettings) => void;
+  onChangeAmbienceVolume?: (volume: number) => void;
+  onToggleTouchControls?: (enabled: boolean) => void;
+  onToggleMute?: () => void;
+}
+
+const QUALITY_OPTIONS: Array<{ value: QualityTier; label: string; hint: string }> = [
+  { value: 'low', label: 'Low', hint: 'Fastest · 1024px Shadows' },
+  { value: 'mid', label: 'Medium', hint: 'Balanced · Bloom On' },
+  { value: 'high', label: 'High', hint: 'AAA · MSAA + Depth VFX' },
+];
+
+export function SettingsPanel({
+  controls,
+  ambienceVolume,
+  showTouchControls,
+  muted,
+  onChangeControls,
+  onChangeAmbienceVolume,
+  onToggleTouchControls,
+  onToggleMute,
+}: SettingsPanelProps) {
+  const update = (patch: Partial<ControlSettings>) => {
+    onChangeControls({ ...controls, ...patch });
+  };
+
+  return (
+    <div className="flex flex-col gap-4">
+      {/* Graphics Quality */}
+      <section className="p-3.5 rounded-[2px] bg-[#12171E] border border-[#3B444E]">
+        <div className="flex items-center justify-between gap-2 mb-2.5">
+          <h3 className="text-xs font-bold uppercase tracking-[0.14em] text-[#E89B3C]">
+            Graphics Quality
+          </h3>
+          <span className="text-[11px] text-[#777B80]">Applies immediately</span>
+        </div>
+        <div className="grid grid-cols-3 gap-2">
+          {QUALITY_OPTIONS.map((opt) => {
+            const active = controls.qualityTier === opt.value;
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                onClick={() => update({ qualityTier: opt.value })}
+                className={`p-2 rounded-[2px] border text-left cursor-pointer transition-colors ${
+                  active
+                    ? 'bg-[#2B2016] border-[#E89B3C] text-[#EDE2D0]'
+                    : 'bg-[#161B21] border-[#3B444E] text-[#B3A797] hover:border-[#B38A4C]'
+                }`}
+              >
+                <div className="text-xs font-display font-bold uppercase">{opt.label}</div>
+                <div className="mt-0.5 text-[10px] text-[#777B80] hidden sm:block">{opt.hint}</div>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Audio Mix */}
+      <section className="p-3.5 rounded-[2px] bg-[#12171E] border border-[#3B444E] flex flex-col gap-3">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-xs font-bold uppercase tracking-[0.14em] text-[#E89B3C]">
+            Audio Mix
+          </h3>
+          {onToggleMute && (
+            <button
+              type="button"
+              onClick={onToggleMute}
+              className="forged-btn px-2.5 py-1 text-[11px] font-semibold uppercase"
+            >
+              <MuteIcon muted={Boolean(muted)} className="w-3.5 h-3.5" />
+              <span>{muted ? 'Unmute' : 'Mute All'}</span>
+            </button>
+          )}
+        </div>
+
+        <label className="flex flex-col gap-1">
+          <div className="flex justify-between text-xs">
+            <span className="text-[#EDE2D0]">Master Volume</span>
+            <span className="font-mono-num text-[#E89B3C]">
+              {Math.round(controls.masterVolume * 100)}%
+            </span>
+          </div>
+          <input
+            type="range"
+            min={0}
+            max={1}
+            step={0.05}
+            value={controls.masterVolume}
+            onChange={(e) => update({ masterVolume: Number(e.target.value) })}
+            className="iron-slider w-full"
+          />
+        </label>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <label className="flex flex-col gap-1">
+            <div className="flex justify-between text-xs">
+              <span className="text-[#B3A797]">Adaptive Score (Music)</span>
+              <span className="font-mono-num text-[#EDE2D0]">
+                {Math.round(controls.musicVolume * 100)}%
+              </span>
+            </div>
+            <input
+              type="range"
+              min={0}
+              max={1}
+              step={0.05}
+              value={controls.musicVolume}
+              onChange={(e) => update({ musicVolume: Number(e.target.value) })}
+              className="iron-slider w-full"
+            />
+          </label>
+
+          <label className="flex flex-col gap-1">
+            <div className="flex justify-between text-xs">
+              <span className="text-[#B3A797]">Combat & Rig SFX</span>
+              <span className="font-mono-num text-[#EDE2D0]">
+                {Math.round(controls.sfxVolume * 100)}%
+              </span>
+            </div>
+            <input
+              type="range"
+              min={0}
+              max={1}
+              step={0.05}
+              value={controls.sfxVolume}
+              onChange={(e) => update({ sfxVolume: Number(e.target.value) })}
+              className="iron-slider w-full"
+            />
+          </label>
+        </div>
+
+        {ambienceVolume !== undefined && onChangeAmbienceVolume && (
+          <label className="flex flex-col gap-1">
+            <div className="flex justify-between text-xs">
+              <span className="text-[#B3A797]">Scene Ambience</span>
+              <span className="font-mono-num text-[#EDE2D0]">
+                {Math.round(ambienceVolume * 100)}%
+              </span>
+            </div>
+            <input
+              type="range"
+              min={0}
+              max={1}
+              step={0.05}
+              value={ambienceVolume}
+              onChange={(e) => onChangeAmbienceVolume(Number(e.target.value))}
+              className="iron-slider w-full"
+            />
+          </label>
+        )}
+      </section>
+
+      {/* Camera & Accessibility */}
+      <section className="p-3.5 rounded-[2px] bg-[#12171E] border border-[#3B444E] flex flex-col gap-3">
+        <h3 className="text-xs font-bold uppercase tracking-[0.14em] text-[#E89B3C]">
+          Camera & Accessibility
+        </h3>
+
+        <label className="flex flex-col gap-1">
+          <div className="flex justify-between text-xs">
+            <span className="text-[#EDE2D0]">Look Sensitivity</span>
+            <span className="font-mono-num text-[#E89B3C]">{controls.sensitivity.toFixed(2)}×</span>
+          </div>
+          <input
+            type="range"
+            min={0.25}
+            max={2.5}
+            step={0.05}
+            value={controls.sensitivity}
+            onChange={(e) => update({ sensitivity: Number(e.target.value) })}
+            className="iron-slider w-full"
+          />
+        </label>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={() => update({ invertX: !controls.invertX })}
+            className={`px-3 py-2 text-xs font-semibold rounded-[2px] border flex items-center justify-between cursor-pointer ${
+              controls.invertX
+                ? 'bg-[#2B2016] border-[#E89B3C] text-[#FFB85C]'
+                : 'bg-[#161B21] border-[#3B444E] text-[#B3A797]'
+            }`}
+          >
+            <span>Invert Horizontal (X)</span>
+            <span className="font-mono-num">{controls.invertX ? 'ON' : 'OFF'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => update({ invertY: !controls.invertY })}
+            className={`px-3 py-2 text-xs font-semibold rounded-[2px] border flex items-center justify-between cursor-pointer ${
+              controls.invertY
+                ? 'bg-[#2B2016] border-[#E89B3C] text-[#FFB85C]'
+                : 'bg-[#161B21] border-[#3B444E] text-[#B3A797]'
+            }`}
+          >
+            <span>Invert Vertical (Y)</span>
+            <span className="font-mono-num">{controls.invertY ? 'ON' : 'OFF'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => update({ reducedMotion: !controls.reducedMotion })}
+            className={`px-3 py-2 text-xs font-semibold rounded-[2px] border flex items-center justify-between cursor-pointer ${
+              controls.reducedMotion
+                ? 'bg-[#182732] border-[#6D9BB5] text-[#EDE2D0]'
+                : 'bg-[#161B21] border-[#3B444E] text-[#B3A797]'
+            }`}
+          >
+            <span>Reduced Motion</span>
+            <span className="font-mono-num">{controls.reducedMotion ? 'ON' : 'OFF'}</span>
+          </button>
+
+          {showTouchControls !== undefined && onToggleTouchControls && (
+            <button
+              type="button"
+              onClick={() => onToggleTouchControls(!showTouchControls)}
+              className={`px-3 py-2 text-xs font-semibold rounded-[2px] border flex items-center justify-between cursor-pointer ${
+                showTouchControls
+                  ? 'bg-[#182732] border-[#6D9BB5] text-[#EDE2D0]'
+                  : 'bg-[#161B21] border-[#3B444E] text-[#B3A797]'
+              }`}
+            >
+              <span>Touch Controls Pad</span>
+              <span className="font-mono-num">{showTouchControls ? 'SHOWN' : 'AUTO'}</span>
+            </button>
+          )}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+/* ── Shared Controls Reference Panel ── */
+
+export function ControlsReferencePanel() {
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+      {CONTROL_BINDING_GROUPS.map((group) => (
+        <section
+          key={group.id}
+          className="p-3.5 rounded-[2px] bg-[#12171E] border border-[#3B444E] flex flex-col gap-2.5"
+        >
+          <h3 className="text-xs font-display font-bold uppercase tracking-[0.12em] text-[#E89B3C] pb-1.5 border-b border-[#3B444E]/75">
+            {group.title}
+          </h3>
+          <div className="flex flex-col gap-2">
+            {group.bindings.map((row) => (
+              <div key={row.action} className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="text-xs font-semibold text-[#EDE2D0]">{row.action}</div>
+                  <div className="text-[11px] text-[#777B80] leading-snug">{row.detail}</div>
+                </div>
+                <div className="flex items-center gap-1 shrink-0 mt-0.5">
+                  {row.keys.map((k) => (
+                    <span key={k} className="key-cap text-[10px]">
+                      {k}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+/* ── Standalone Settings Modal (callable from Title Screen) ── */
+
+export interface SettingsModalProps extends SettingsPanelProps {
   onClose: () => void;
 }
 
-export function StoryTimelineModal({
-  save,
-  selectedChapterId,
-  onSelectChapter,
-  onDeployChapter,
-  onClose,
-}: TimelineModalProps) {
+export function SettingsModal({ onClose, ...panelProps }: SettingsModalProps) {
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.code === 'Escape') {
+        e.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
+
   return (
     <div
-      className="fixed inset-0 z-30 flex items-center justify-center bg-[#090b10]/84 p-4"
+      data-testid="settings-modal"
+      className="fixed inset-0 z-40 flex items-center justify-center bg-[#07090C]/86 p-3 sm:p-5"
       role="dialog"
       aria-modal="true"
-      aria-label="World Map and Freeroam"
+      aria-label="Game Settings"
+      onClick={onClose}
     >
-      <div className="w-full max-w-3xl max-h-[90vh] overflow-y-auto bg-[#11151f] border border-[#d4bc8c]/40 rounded-md shadow-[0_20px_60px_rgba(0,0,0,0.75)] p-6 sm:p-8">
-        <div className="flex items-start justify-between gap-4 pb-4 border-b border-[#d4bc8c]/20">
-          <div>
-            <h2 className="font-display text-2xl font-bold text-[#f7f2e7]">
-              World Map & Freeroam
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="animate-modal-in w-full max-w-2xl max-h-[90vh] flex flex-col iron-panel rounded-[2px] overflow-hidden"
+      >
+        <div className="px-4 py-3.5 sm:px-6 sm:py-4 border-b border-[#B38A4C]/30 flex items-center justify-between gap-4 bg-[#11151B]">
+          <div className="flex items-center gap-2.5">
+            <SettingsIcon className="w-5 h-5" />
+            <h2 className="font-display text-lg sm:text-xl font-bold uppercase text-[#EDE2D0]">
+              Settings
             </h2>
-            <p className="mt-1 text-xs text-[#b7c0ca]">
-              Follow Kael&apos;s rebellion from Veilridge Academy to hunting your own Masters — or drop straight into open Freeroam with Colossus Form charged.
-            </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="px-3.5 py-2 text-xs font-medium text-[#e2e8f0] bg-[#1c2333] hover:bg-[#273147] rounded border border-[#d4bc8c]/25 cursor-pointer whitespace-nowrap shrink-0"
+            className="forged-btn px-3.5 py-2 text-xs font-semibold uppercase min-h-[38px]"
           >
-            Close
+            Done
           </button>
         </div>
 
-        <div className="mt-5 grid grid-cols-1 md:grid-cols-2 gap-4">
-          {CHAPTERS.map((ch) => {
-            const completed = save.completedChapters.includes(ch.id);
-            const selected = ch.id === selectedChapterId;
-            const best = save.bestScores[ch.id] ?? 0;
-
-            return (
-              <div
-                key={ch.id}
-                className={`p-4 rounded border transition-colors ${
-                  ch.isTutorial ? 'md:col-span-2 ' : ''
-                }${
-                  selected
-                    ? 'bg-[#1d1722] border-[#f59e0b]'
-                    : ch.isTutorial
-                      ? 'bg-[#12201b] border-[#4ade80]/50'
-                      : ch.isFreeroam
-                        ? 'bg-[#1a131c] border-[#f43f5e]/45'
-                        : 'bg-[#141a26] border-[#d4bc8c]/25'
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2 text-xs text-[#d4bc8c]">
-                  <span>{ch.era}</span>
-                  <span className="font-mono-num text-[#d8b4fe]">
-                    {ch.relics.length} Relics ·{' '}
-                    {ch.isTutorial
-                      ? 'Interactive Dojo · All Powers Ready'
-                      : ch.isFreeroam
-                        ? 'Endless'
-                        : completed
-                          ? `Best ${best}`
-                          : `${ch.titans.length} Targets`}
-                  </span>
-                </div>
-                <h3 className="mt-1 font-display text-lg font-bold text-[#f7f2e7]">{ch.title}</h3>
-                <p className="mt-1 text-xs leading-relaxed text-[#b9c4cf]">{ch.briefing}</p>
-
-                <div className="mt-4 flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-mono-num text-[#fbbf24]">
-                    {ch.isTutorial
-                      ? 'WASD · Q/E · Wall-Stand · 1/2/3 · G Ready'
-                      : ch.isFreeroam
-                        ? 'Colossus [G] Ready'
-                        : `+${ch.meritReward} Merit`}
-                  </span>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => onSelectChapter(ch.id)}
-                      className="px-3 py-1.5 text-xs font-medium rounded border border-[#d4bc8c]/30 bg-[#1b2232] text-[#e8e1d1] hover:bg-[#253046] cursor-pointer whitespace-nowrap shrink-0"
-                    >
-                      {selected ? 'Selected' : 'Preview'}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onDeployChapter(ch.id)}
-                      className="px-3.5 py-1.5 text-xs font-semibold rounded bg-[#991b1b] hover:bg-[#b91c1c] text-[#fdfbf7] cursor-pointer whitespace-nowrap shrink-0"
-                    >
-                      {ch.isTutorial ? 'Train Now' : ch.isFreeroam ? 'Freeroam' : 'Deploy'}
-                    </button>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
+        <div className="p-4 sm:p-6 overflow-y-auto iron-scroll">
+          <SettingsPanel {...panelProps} />
         </div>
       </div>
     </div>
   );
 }
 
-interface ArmoryModalProps {
+/* ── Standalone Controls Reference Modal (callable from Title Screen) ── */
+
+export interface ControlsModalProps {
+  onClose: () => void;
+}
+
+export function ControlsModal({ onClose }: ControlsModalProps) {
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.code === 'Escape') {
+        e.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
+
+  return (
+    <div
+      data-testid="controls-modal"
+      className="fixed inset-0 z-40 flex items-center justify-center bg-[#07090C]/86 p-3 sm:p-5"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Controls Reference"
+      onClick={onClose}
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="animate-modal-in w-full max-w-3xl max-h-[90vh] flex flex-col iron-panel rounded-[2px] overflow-hidden"
+      >
+        <div className="px-4 py-3.5 sm:px-6 sm:py-4 border-b border-[#B38A4C]/30 flex items-center justify-between gap-4 bg-[#11151B]">
+          <div className="flex items-center gap-2.5">
+            <ControlsIcon className="w-5 h-5" />
+            <h2 className="font-display text-lg sm:text-xl font-bold uppercase text-[#EDE2D0]">
+              Field Controls & Rig Operations
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="forged-btn px-3.5 py-2 text-xs font-semibold uppercase min-h-[38px]"
+          >
+            Close
+          </button>
+        </div>
+
+        <div className="p-4 sm:p-6 overflow-y-auto iron-scroll">
+          <ControlsReferencePanel />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ── Garrison Armory Forge Modal (Upgrades & Blade Arts) ── */
+
+export interface ArmoryModalProps {
   save: SaveData;
   onPurchase: (key: UpgradeKey) => void;
   onUnlockSpell: (spellId: SpellCutId) => void;
@@ -138,27 +430,54 @@ interface ArmoryModalProps {
 export function ArmoryModal({ save, onPurchase, onUnlockSpell, onClose }: ArmoryModalProps) {
   const rank = computeHunterRank(save.hunterXp);
 
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.code === 'Escape') {
+        e.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
+
   return (
     <div
-      className="fixed inset-0 z-30 flex items-center justify-center bg-[#090b10]/84 p-4"
+      data-testid="armory-modal"
+      className="fixed inset-0 z-40 flex items-center justify-center bg-[#07090C]/86 p-3 sm:p-5"
       role="dialog"
       aria-modal="true"
-      aria-label="Academy Forge"
+      aria-label="Garrison Armory Forge"
+      onClick={onClose}
     >
-      <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-[#11151f] border border-[#d4bc8c]/40 rounded-md shadow-[0_20px_60px_rgba(0,0,0,0.75)] p-6 sm:p-8">
-        <div className="flex items-start justify-between gap-4 pb-4 border-b border-[#d4bc8c]/20">
-          <div>
-            <h2 className="font-display text-2xl font-bold text-[#f7f2e7]">Academy Forge</h2>
-            <p className="mt-1 text-xs text-[#b7c0ca]">
-              {rank.title} · {save.mastersSlain} Masters Slain · {save.relicsCollected} Relics Recovered
-            </p>
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="animate-modal-in w-full max-w-3xl max-h-[90vh] flex flex-col iron-panel rounded-[2px] overflow-hidden"
+      >
+        {/* Header */}
+        <div className="px-4 py-3.5 sm:px-6 sm:py-4 border-b border-[#B38A4C]/30 flex flex-wrap items-center justify-between gap-3 bg-[#11151B]">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-9 h-9 rounded-[2px] bg-[#241B12] border border-[#E89B3C]/70 flex items-center justify-center shrink-0">
+              <ForgeIcon className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <h2 className="font-display text-lg sm:text-2xl font-bold uppercase text-[#EDE2D0]">
+                Garrison Armory Forge
+              </h2>
+              <p className="text-xs text-[#B3A797] truncate">
+                {rank.title} · {save.relicsCollected} Relics Recovered · {save.completedChapters.length} Sectors Cleared
+              </p>
+            </div>
           </div>
+
           <div className="flex items-center gap-3">
-            <div className="text-right">
-              <div className="text-[10px] tracking-widest text-[#d4bc8c]">MERIT</div>
+            <div className="px-3 py-1.5 rounded-[2px] bg-[#181D24] border border-[#B38A4C]/55 text-right">
+              <div className="text-[9.5px] font-bold tracking-[0.16em] uppercase text-[#B38A4C]">
+                MERIT
+              </div>
               <div
                 data-testid="armory-merit"
-                className="font-mono-num text-xl font-bold text-[#fbbf24]"
+                className="font-mono-num text-lg font-extrabold text-[#FFB85C] leading-none"
               >
                 {save.merit}
               </div>
@@ -166,305 +485,385 @@ export function ArmoryModal({ save, onPurchase, onUnlockSpell, onClose }: Armory
             <button
               type="button"
               onClick={onClose}
-              className="px-3.5 py-2 text-xs font-medium text-[#e2e8f0] bg-[#1c2333] hover:bg-[#273147] rounded border border-[#d4bc8c]/25 cursor-pointer whitespace-nowrap shrink-0"
+              className="forged-btn px-3.5 py-2 text-xs font-semibold uppercase min-h-[40px]"
             >
               Close
             </button>
           </div>
         </div>
 
-        {/* Forbidden Spell-Cutting Arts */}
-        <div className="mt-5">
-          <div className="text-[11px] font-bold tracking-widest text-[#d8b4fe] mb-2.5">
-            SPELL-CUTTING TECHNIQUES (KEYS 1 / 2 / 3)
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            {SPELL_CUT_CATALOG.map((sp) => {
-              const unlocked = save.unlockedSpells.includes(sp.id);
-              const canAfford = !unlocked && save.merit >= sp.cost;
-              return (
-                <div
-                  key={sp.id}
-                  className="p-3.5 rounded bg-[#161c2a] border border-[#d4bc8c]/22 flex flex-col justify-between gap-3"
-                >
-                  <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-display text-sm font-bold text-[#f7f2e7]">
-                        [{sp.keyBind}] {sp.name}
-                      </span>
-                      <span
-                        className="text-[10px] font-semibold"
-                        style={{ color: sp.accentHex }}
-                      >
-                        {sp.shortTag}
-                      </span>
-                    </div>
-                    <p className="mt-1 text-[11px] leading-relaxed text-[#a8b3c2]">
-                      {sp.description}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    disabled={unlocked || !canAfford}
-                    onClick={() => onUnlockSpell(sp.id)}
-                    className={`w-full py-1.5 text-xs font-semibold rounded cursor-pointer disabled:cursor-default ${
-                      unlocked
-                        ? 'bg-[#1c2d25] text-[#86efac] border border-[#4ade80]/40'
-                        : canAfford
-                          ? 'bg-[#7e22ce] hover:bg-[#9333ea] text-[#faf5ff]'
-                          : 'bg-[#1e2636] text-[#64748b]'
-                    }`}
+        {/* Scrollable Forge Content */}
+        <div className="p-4 sm:p-6 overflow-y-auto iron-scroll flex flex-col gap-6">
+          {/* Blade Arts */}
+          <section>
+            <div className="text-[11px] font-display font-bold tracking-[0.14em] uppercase text-[#E89B3C] mb-2.5">
+              Garrison Blade Arts (Keys 1 / 2 / 3)
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              {SPELL_CUT_CATALOG.map((sp) => {
+                const unlocked = save.unlockedSpells.includes(sp.id);
+                const canAfford = !unlocked && save.merit >= sp.cost;
+                return (
+                  <div
+                    key={sp.id}
+                    className="p-3.5 rounded-[2px] bg-[#13181F] border border-[#3B444E] flex flex-col justify-between gap-3"
                   >
-                    {unlocked ? 'Mastered' : `Unlock (${sp.cost} Merit)`}
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Umbral Rig Hardware Upgrades */}
-        <div className="mt-6">
-          <div className="text-[11px] font-bold tracking-widest text-[#d4bc8c] mb-2.5">
-            UMBRAL RIG HARDWARE
-          </div>
-          <div className="flex flex-col gap-3">
-            {UPGRADE_SPECS.map((spec) => {
-              const lvl = save.upgrades[spec.key];
-              const maxed = lvl >= MAX_UPGRADE_LEVEL;
-              const cost = getUpgradeCost(spec.key, lvl);
-              const canAfford = !maxed && save.merit >= cost;
-
-              return (
-                <div
-                  key={spec.key}
-                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded bg-[#151b28] border border-[#d4bc8c]/20"
-                >
-                  <div className="flex-1">
-                    <div className="flex items-baseline gap-2.5">
-                      <h3 className="text-sm font-semibold text-[#f7f2e7]">{spec.name}</h3>
-                      <span className="font-mono-num text-xs text-[#7dd3fc]">
-                        {spec.statLabel(lvl)}
-                      </span>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <BladeArtIcon art={sp.id} unlocked={unlocked} className="w-7 h-7" />
+                        <div className="min-w-0">
+                          <div className="font-display text-xs font-bold uppercase text-[#EDE2D0] truncate">
+                            [{sp.keyBind}] {sp.name}
+                          </div>
+                          <div
+                            className="text-[10px] font-semibold uppercase tracking-wider"
+                            style={{ color: sp.accentHex }}
+                          >
+                            {sp.shortTag}
+                          </div>
+                        </div>
+                      </div>
+                      <p className="mt-2 text-[11px] leading-relaxed text-[#B3A797]">
+                        {sp.description}
+                      </p>
                     </div>
-                    <p className="mt-0.5 text-xs text-[#a5b2c0]">{spec.role}</p>
 
-                    <div className="mt-2 flex items-center gap-1.5">
-                      {Array.from({ length: MAX_UPGRADE_LEVEL }).map((_, idx) => (
-                        <span
-                          key={idx}
-                          className={`h-1.5 w-7 rounded-xs ${
-                            idx < lvl ? 'bg-[#f59e0b]' : 'bg-[#283145]'
-                          }`}
-                        />
-                      ))}
-                      <span className="ml-2 font-mono-num text-[11px] text-[#94a3b8]">
-                        Lv {lvl}/{MAX_UPGRADE_LEVEL}
-                      </span>
-                    </div>
+                    <button
+                      type="button"
+                      disabled={unlocked || !canAfford}
+                      onClick={() => onUnlockSpell(sp.id)}
+                      className={`w-full py-2 text-xs font-semibold uppercase tracking-wider rounded-[2px] border transition-colors ${
+                        unlocked
+                          ? 'bg-[#19261E] text-[#E3A84B] border-[#B38A4C]/55 cursor-default'
+                          : canAfford
+                            ? 'forged-btn-primary'
+                            : 'bg-[#171C23] text-[#777B80] border-[#2C333D] cursor-not-allowed'
+                      }`}
+                    >
+                      {unlocked ? 'Mastered' : `Forge (${sp.cost} Merit)`}
+                    </button>
                   </div>
+                );
+              })}
+            </div>
+          </section>
 
-                  <button
-                    type="button"
-                    disabled={!canAfford}
-                    onClick={() => onPurchase(spec.key)}
-                    className="px-4 py-2 text-xs font-semibold rounded bg-[#991b1b] hover:bg-[#b91c1c] text-[#fdfbf7] disabled:bg-[#1e2636] disabled:text-[#64748b] disabled:cursor-not-allowed cursor-pointer whitespace-nowrap shrink-0"
+          {/* Gas Rig Hardware Upgrades */}
+          <section>
+            <div className="text-[11px] font-display font-bold tracking-[0.14em] uppercase text-[#E89B3C] mb-2.5">
+              Pressurized Gas Rig Hardware
+            </div>
+            <div className="flex flex-col gap-2.5">
+              {UPGRADE_SPECS.map((spec) => {
+                const lvl = save.upgrades[spec.key];
+                const maxed = lvl >= MAX_UPGRADE_LEVEL;
+                const cost = getUpgradeCost(spec.key, lvl);
+                const canAfford = !maxed && save.merit >= cost;
+
+                return (
+                  <div
+                    key={spec.key}
+                    className="p-3.5 rounded-[2px] bg-[#13181F] border border-[#3B444E] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                   >
-                    {maxed ? 'Max Level' : `Upgrade (${cost} Merit)`}
-                  </button>
-                </div>
-              );
-            })}
-          </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+                        <h3 className="text-sm font-semibold text-[#EDE2D0]">{spec.name}</h3>
+                        <span className="font-mono-num text-xs font-bold text-[#6D9BB5]">
+                          {spec.statLabel(lvl)}
+                        </span>
+                      </div>
+                      <p className="mt-0.5 text-xs text-[#B3A797]">{spec.role}</p>
+
+                      {/* 5-segment hardware calibration bar */}
+                      <div className="mt-2 flex items-center gap-1.5 max-w-[200px]">
+                        {Array.from({ length: MAX_UPGRADE_LEVEL }).map((_, idx) => (
+                          <span
+                            key={idx}
+                            className={`h-1.5 flex-1 rounded-[1px] ${
+                              idx < lvl ? 'bg-[#E89B3C]' : 'bg-[#262E38]'
+                            }`}
+                          />
+                        ))}
+                        <span className="ml-1 font-mono-num text-[10px] text-[#777B80]">
+                          {lvl}/{MAX_UPGRADE_LEVEL}
+                        </span>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={maxed || !canAfford}
+                      onClick={() => onPurchase(spec.key)}
+                      className={`px-4 py-2 min-h-[40px] min-w-[144px] text-xs font-semibold uppercase tracking-wider rounded-[2px] border shrink-0 ${
+                        maxed
+                          ? 'bg-[#19261E] text-[#E3A84B] border-[#B38A4C]/55 cursor-default'
+                          : canAfford
+                            ? 'forged-btn-brass text-[#FFB85C]'
+                            : 'bg-[#171C23] text-[#777B80] border-[#2C333D] cursor-not-allowed'
+                      }`}
+                    >
+                      {maxed ? 'Max Calibrated' : `Upgrade (${cost})`}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
         </div>
       </div>
     </div>
   );
 }
 
-interface PauseModalProps {
+/** Section 8.2 alias */
+export const ArmoryForgeModal = ArmoryModal;
+
+/* ── Mission Pause Modal (with embedded Settings & Controls tabs) ── */
+
+export interface PauseModalProps {
   chapterTitle: string;
-  isFreeroam: boolean;
+  isStoryScene?: boolean;
   kills: number;
   totalTargets: number;
   relicsFound: number;
   totalRelics: number;
   elapsedSeconds: number;
   controls: ControlSettings;
-  onChangeControls: (next: ControlSettings) => void;
+  ambienceVolume?: number;
+  showTouchControls?: boolean;
+  muted?: boolean;
+  onChangeControls: (controls: ControlSettings) => void;
+  onChangeAmbienceVolume?: (volume: number) => void;
+  onToggleTouchControls?: (enabled: boolean) => void;
+  onToggleMute?: () => void;
   onResume: () => void;
   onRestart: () => void;
-  onOpenWorldMap: () => void;
-  onOpenArmory: () => void;
+  onOpenChapterSelect: () => void;
+  onOpenCodex?: () => void;
+  onOpenArmory?: () => void;
   onReturnTitle: () => void;
 }
 
+type PauseSubView = 'menu' | 'settings' | 'controls';
+
 export function PauseModal({
   chapterTitle,
-  isFreeroam,
+  isStoryScene = false,
   kills,
   totalTargets,
   relicsFound,
   totalRelics,
   elapsedSeconds,
   controls,
+  ambienceVolume,
+  showTouchControls,
+  muted,
   onChangeControls,
+  onChangeAmbienceVolume,
+  onToggleTouchControls,
+  onToggleMute,
   onResume,
   onRestart,
-  onOpenWorldMap,
+  onOpenChapterSelect,
+  onOpenCodex,
   onOpenArmory,
   onReturnTitle,
 }: PauseModalProps) {
+  const [subView, setSubView] = useState<PauseSubView>('menu');
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.code === 'Escape') {
+        e.preventDefault();
+        if (subView !== 'menu') {
+          setSubView('menu');
+        } else {
+          onResume();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onResume, subView]);
+
   return (
     <div
-      className="fixed inset-0 z-30 flex items-center justify-center bg-[#090b10]/80 p-4"
+      data-testid="pause-modal"
+      className="fixed inset-0 z-35 flex items-center justify-center bg-[#07090C]/82 p-3 sm:p-5"
       role="dialog"
       aria-modal="true"
-      aria-label="Game Paused"
+      aria-label="Mission Paused"
     >
-      <div className="w-full max-w-md bg-[#11151f] border border-[#d4bc8c]/40 rounded-md shadow-[0_20px_60px_rgba(0,0,0,0.75)] p-6 sm:p-7">
-        <div className="text-xs text-[#d4bc8c] tracking-wider">{chapterTitle}</div>
-        <h2 className="mt-1 font-display text-2xl font-bold text-[#f7f2e7]">Hunt Paused</h2>
+      <div className="animate-modal-in w-full max-w-2xl max-h-[90vh] flex flex-col iron-panel rounded-[2px] overflow-hidden">
+        {/* Header */}
+        <div className="px-4 py-3.5 sm:px-6 sm:py-4 border-b border-[#B38A4C]/30 bg-[#11151B] flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0">
+            <div className="text-[10px] font-bold tracking-[0.2em] uppercase text-[#E89B3C]">
+              MISSION PAUSED
+            </div>
+            <h2 className="font-display text-lg sm:text-xl font-bold uppercase text-[#EDE2D0] truncate">
+              {chapterTitle}
+            </h2>
+          </div>
 
-        <div className="mt-4 grid grid-cols-3 gap-2.5">
-          <div className="p-2.5 rounded bg-[#161c2a] border border-[#d4bc8c]/15">
-            <div className="text-[10px] text-[#94a3b8]">Slain</div>
-            <div className="mt-1 font-mono-num text-lg font-bold text-[#f8f5ec]">
-              {isFreeroam ? kills : `${kills}/${totalTargets}`}
-            </div>
-          </div>
-          <div className="p-2.5 rounded bg-[#161c2a] border border-[#d4bc8c]/15">
-            <div className="text-[10px] text-[#94a3b8]">Relics</div>
-            <div className="mt-1 font-mono-num text-lg font-bold text-[#d8b4fe]">
-              {relicsFound}/{totalRelics}
-            </div>
-          </div>
-          <div className="p-2.5 rounded bg-[#161c2a] border border-[#d4bc8c]/15">
-            <div className="text-[10px] text-[#94a3b8]">Time</div>
-            <div className="mt-1 font-mono-num text-lg font-bold text-[#f8f5ec]">
-              {Math.round(elapsedSeconds)}s
-            </div>
+          {/* Compact Telemetry Strip */}
+          <div className="flex items-center gap-3 text-xs font-mono-num text-[#B3A797] bg-[#161B21] border border-[#3B444E] rounded-[2px] px-3 py-1.5">
+            <span>{formatClock(elapsedSeconds)}</span>
+            {!isStoryScene && totalTargets > 0 && (
+              <>
+                <span className="text-[#3B444E]">|</span>
+                <span className="text-[#E89B3C]">
+                  {kills}/{totalTargets} Slain
+                </span>
+              </>
+            )}
+            {totalRelics > 0 && (
+              <>
+                <span className="text-[#3B444E]">|</span>
+                <span className="text-[#6D9BB5]">
+                  {relicsFound}/{totalRelics} Relics
+                </span>
+              </>
+            )}
           </div>
         </div>
 
-        {/* Camera & Touchpad Tuning (Sensitivity + Invert X/Y) */}
-        <div className="mt-4 p-3.5 rounded bg-[#141a27] border border-[#d4bc8c]/25">
-          <div className="flex items-center justify-between">
-            <label
-              htmlFor="look-sensitivity"
-              className="text-xs font-semibold text-[#e8e1d1] tracking-wide"
-            >
-              Look Sensitivity
-            </label>
-            <span
-              data-testid="sensitivity-value"
-              className="font-mono-num text-xs font-bold text-[#7dd3fc]"
-            >
-              {controls.sensitivity.toFixed(2)}x
-            </span>
-          </div>
-          <input
-            id="look-sensitivity"
-            data-testid="sensitivity-slider"
-            type="range"
-            min={0.25}
-            max={2.5}
-            step={0.05}
-            value={controls.sensitivity}
-            onChange={(e) =>
-              onChangeControls({
-                ...controls,
-                sensitivity: Number(e.target.value),
-              })
-            }
-            className="mt-2 w-full accent-[#f59e0b] cursor-pointer"
-          />
-
-          <div className="mt-3 grid grid-cols-2 gap-2">
+        {/* Sub-view navigation rail */}
+        <div className="px-4 sm:px-6 py-2 bg-[#12171E] border-b border-[#3B444E]/75 flex items-center gap-2">
+          {(['menu', 'settings', 'controls'] as PauseSubView[]).map((tab) => (
             <button
+              key={tab}
               type="button"
-              data-testid="toggle-invert-x"
-              onClick={() =>
-                onChangeControls({ ...controls, invertX: !controls.invertX })
-              }
-              className={`py-2 px-2.5 text-xs font-medium rounded border transition-colors cursor-pointer ${
-                controls.invertX
-                  ? 'bg-[#7f1d1d] border-[#f59e0b]/70 text-[#fef2f2]'
-                  : 'bg-[#1a2232] border-[#d4bc8c]/20 text-[#cbd5e1] hover:bg-[#232d42]'
+              onClick={() => setSubView(tab)}
+              className={`px-3.5 py-1.5 text-[11px] font-display font-bold uppercase tracking-[0.1em] rounded-[2px] border cursor-pointer ${
+                subView === tab
+                  ? 'bg-[#2B2016] border-[#E89B3C] text-[#FFB85C]'
+                  : 'bg-[#161B21] border-[#3B444E] text-[#B3A797] hover:text-[#EDE2D0]'
               }`}
             >
-              Invert X: {controls.invertX ? 'ON' : 'OFF'}
+              {tab === 'menu' ? 'Mission Menu' : tab === 'settings' ? 'Settings' : 'Controls'}
             </button>
-            <button
-              type="button"
-              data-testid="toggle-invert-y"
-              onClick={() =>
-                onChangeControls({ ...controls, invertY: !controls.invertY })
-              }
-              className={`py-2 px-2.5 text-xs font-medium rounded border transition-colors cursor-pointer ${
-                controls.invertY
-                  ? 'bg-[#7f1d1d] border-[#f59e0b]/70 text-[#fef2f2]'
-                  : 'bg-[#1a2232] border-[#d4bc8c]/20 text-[#cbd5e1] hover:bg-[#232d42]'
-              }`}
-            >
-              Invert Y: {controls.invertY ? 'ON' : 'OFF'}
-            </button>
-          </div>
-
-          <p className="mt-2.5 text-[11px] text-[#94a3b8]">
-            Tab: Sling→Gold Cut · 1/2/3: Spell-Cuts · G: Colossus Form · Space: Swing/Vault
-          </p>
+          ))}
         </div>
 
-        <div className="mt-5 flex flex-col gap-2.5">
-          <button
-            type="button"
-            onClick={onResume}
-            className="w-full py-3 text-sm font-semibold rounded bg-[#991b1b] hover:bg-[#b91c1c] text-[#fdfbf7] cursor-pointer"
-          >
-            Resume Hunt
-          </button>
-          <div className="grid grid-cols-3 gap-2">
-            <button
-              type="button"
-              onClick={onRestart}
-              className="py-2.5 text-xs font-medium rounded bg-[#1b2232] hover:bg-[#242e44] text-[#e8e1d1] border border-[#d4bc8c]/25 cursor-pointer"
-            >
-              Restart
-            </button>
-            <button
-              type="button"
-              onClick={onOpenWorldMap}
-              className="py-2.5 text-xs font-medium rounded bg-[#1b2232] hover:bg-[#242e44] text-[#d8b4fe] border border-[#d4bc8c]/25 cursor-pointer"
-            >
-              World Map
-            </button>
-            <button
-              type="button"
-              onClick={onOpenArmory}
-              className="py-2.5 text-xs font-medium rounded bg-[#1b2232] hover:bg-[#242e44] text-[#e5cb98] border border-[#d4bc8c]/25 cursor-pointer"
-            >
-              Forge
-            </button>
-          </div>
-          <button
-            type="button"
-            onClick={onReturnTitle}
-            className="w-full py-2.5 text-xs font-medium rounded bg-transparent hover:bg-[#1a212e] text-[#94a3b8] hover:text-[#e2e8f0] cursor-pointer"
-          >
-            Return to Title
-          </button>
+        {/* Body */}
+        <div className="p-4 sm:p-6 overflow-y-auto iron-scroll">
+          {subView === 'menu' && (
+            <div className="flex flex-col gap-3">
+              {/* Primary Action First */}
+              <button
+                type="button"
+                data-testid="pause-resume-btn"
+                onClick={onResume}
+                className="forged-btn-primary w-full py-3.5 min-h-[48px] font-display text-sm sm:text-base font-bold uppercase tracking-[0.12em]"
+              >
+                <CrossedBladesIcon className="w-4 h-4" />
+                <span>Resume Mission</span>
+              </button>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={onRestart}
+                  className="forged-btn py-3 min-h-[44px] text-xs font-semibold uppercase tracking-[0.1em]"
+                >
+                  <RestartIcon className="w-4 h-4" />
+                  <span>Restart Scene</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={onOpenChapterSelect}
+                  className="forged-btn py-3 min-h-[44px] text-xs font-semibold uppercase tracking-[0.1em]"
+                >
+                  <ChaptersIcon className="w-4 h-4 text-[#E89B3C]" />
+                  <span>Chapter Select</span>
+                </button>
+
+                {onOpenArmory && (
+                  <button
+                    type="button"
+                    onClick={onOpenArmory}
+                    className="forged-btn py-3 min-h-[44px] text-xs font-semibold uppercase tracking-[0.1em]"
+                  >
+                    <ForgeIcon className="w-4 h-4 text-[#E3A84B]" />
+                    <span>Armory Forge</span>
+                  </button>
+                )}
+
+                {onOpenCodex && (
+                  <button
+                    type="button"
+                    onClick={onOpenCodex}
+                    className="forged-btn py-3 min-h-[44px] text-xs font-semibold uppercase tracking-[0.1em]"
+                  >
+                    <CodexIcon className="w-4 h-4 text-[#B38A4C]" />
+                    <span>Codex & Lore</span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => setSubView('settings')}
+                  className="forged-btn py-3 min-h-[44px] text-xs font-semibold uppercase tracking-[0.1em]"
+                >
+                  <SettingsIcon className="w-4 h-4" />
+                  <span>Audio & Quality</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setSubView('controls')}
+                  className="forged-btn py-3 min-h-[44px] text-xs font-semibold uppercase tracking-[0.1em]"
+                >
+                  <ControlsIcon className="w-4 h-4 text-[#6D9BB5]" />
+                  <span>Controls Reference</span>
+                </button>
+              </div>
+
+              <div className="pt-2 mt-1 border-t border-[#3B444E]/75">
+                <button
+                  type="button"
+                  onClick={onReturnTitle}
+                  className="forged-btn w-full py-2.5 min-h-[42px] text-xs font-semibold uppercase tracking-[0.1em] text-[#B3A797] hover:text-[#EDE2D0]"
+                >
+                  Return to Title Screen
+                </button>
+              </div>
+            </div>
+          )}
+
+          {subView === 'settings' && (
+            <SettingsPanel
+              controls={controls}
+              ambienceVolume={ambienceVolume}
+              showTouchControls={showTouchControls}
+              muted={muted}
+              onChangeControls={onChangeControls}
+              onChangeAmbienceVolume={onChangeAmbienceVolume}
+              onToggleTouchControls={onToggleTouchControls}
+              onToggleMute={onToggleMute}
+            />
+          )}
+
+          {subView === 'controls' && <ControlsReferencePanel />}
         </div>
       </div>
     </div>
   );
 }
 
-interface OutcomeModalProps {
+/** Section 8.2 alias */
+export const SettingsPauseModal = PauseModal;
+
+/* ── Dramatic Victory / Defeat Outcome Modal ── */
+
+export interface OutcomeModalProps {
   summary: RunSummary;
   onPrimaryAction: () => void;
   onReplay: () => void;
-  onOpenArmory: () => void;
+  onOpenArmory?: () => void;
+  onOpenChapterSelect?: () => void;
   onReturnTitle: () => void;
 }
 
@@ -473,118 +872,274 @@ export function OutcomeModal({
   onPrimaryAction,
   onReplay,
   onOpenArmory,
+  onOpenChapterSelect,
   onReturnTitle,
 }: OutcomeModalProps) {
   const isVictory = summary.outcome === 'victory';
+  const isActFinale = isVictory && summary.chapterId === 'scene_3_garrison_yard';
+
+  const rankColors: Record<RunSummary['rank'], { border: string; text: string; bg: string }> = {
+    S: { border: '#FFB85C', text: '#FFB85C', bg: 'rgba(232, 155, 60, 0.16)' },
+    A: { border: '#E89B3C', text: '#E89B3C', bg: 'rgba(179, 138, 76, 0.16)' },
+    B: { border: '#6D9BB5', text: '#6D9BB5', bg: 'rgba(78, 107, 128, 0.18)' },
+    C: { border: '#777B80', text: '#C8D1D8', bg: 'rgba(59, 68, 78, 0.25)' },
+  };
+  const rankStyle = rankColors[summary.rank];
+
+  const accuracyPct =
+    summary.totalTargets > 0
+      ? Math.min(100, Math.round((summary.kills / summary.totalTargets) * 100))
+      : isVictory
+        ? 100
+        : 0;
 
   return (
     <div
-      className="fixed inset-0 z-30 flex items-center justify-center bg-[#090b10]/84 p-4"
+      data-testid="outcome-modal"
+      data-outcome={summary.outcome}
+      className="fixed inset-0 z-40 flex items-center justify-center bg-[#07090C]/86 p-3 sm:p-5"
       role="dialog"
       aria-modal="true"
-      aria-label={isVictory ? 'Stage Clear' : 'Defeat'}
+      aria-label={isVictory ? 'Mission Victory' : 'Mission Defeat'}
     >
-      <div className="w-full max-w-lg bg-[#11151f] border border-[#d4bc8c]/45 rounded-md shadow-[0_24px_70px_rgba(0,0,0,0.82)] p-7 sm:p-8">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <div className="text-xs text-[#d4bc8c] tracking-wider">{summary.chapterTitle}</div>
-            <h2
-              className={`mt-1 font-display text-3xl font-extrabold ${
-                isVictory ? 'text-[#fbbf24]' : 'text-[#f87171]'
-              }`}
-            >
-              {isVictory ? 'Vow Fulfilled' : 'Fallen in the Rift'}
-            </h2>
+      <div
+        className="animate-modal-in w-full max-w-2xl max-h-[92vh] overflow-y-auto iron-scroll iron-panel rounded-[2px]"
+        style={{
+          borderColor: isVictory ? 'rgba(232, 155, 60, 0.68)' : 'rgba(168, 42, 36, 0.78)',
+        }}
+      >
+        {/* Top Accent Strip */}
+        <div
+          className="h-1 w-full"
+          style={{
+            background: isVictory
+              ? 'linear-gradient(90deg, #B38A4C 0%, #FFB85C 50%, #D94E28 100%)'
+              : 'linear-gradient(90deg, #5A1512 0%, #A82A24 50%, #D94E28 100%)',
+          }}
+        />
+
+        <div className="p-5 sm:p-7 flex flex-col gap-5">
+          {/* Headline + Forged Rank Stamp */}
+          <div className="flex items-start justify-between gap-4 pb-4 border-b border-[#3B444E]/80">
+            <div className="min-w-0">
+              <div
+                className="text-[11px] font-bold tracking-[0.22em] uppercase"
+                style={{ color: isVictory ? '#E89B3C' : '#D94E28' }}
+              >
+                {isActFinale
+                  ? 'ACT I COMPLETE // SOUTHERN BREACH HELD'
+                  : isVictory
+                    ? 'OBJECTIVE COMPLETE'
+                    : 'FALLEN ON THE FRONTIER'}
+              </div>
+              <h2 className="mt-1 font-display text-2xl sm:text-3xl font-extrabold uppercase text-[#EDE2D0]">
+                {isVictory ? 'Victory' : 'Defeat'}
+              </h2>
+              <p className="mt-0.5 text-xs sm:text-sm text-[#B3A797]">{summary.chapterTitle}</p>
+            </div>
+
+            {isVictory && (
+              <div
+                data-testid="outcome-rank"
+                className="w-16 h-16 sm:w-20 sm:h-20 rounded-[2px] border-2 flex flex-col items-center justify-center shrink-0"
+                style={{
+                  borderColor: rankStyle.border,
+                  backgroundColor: rankStyle.bg,
+                  boxShadow: `0 0 22px ${rankStyle.bg}`,
+                }}
+              >
+                <span className="text-[9px] font-bold tracking-[0.18em] uppercase text-[#B3A797]">
+                  RANK
+                </span>
+                <span
+                  className="font-display text-3xl sm:text-4xl font-extrabold leading-none"
+                  style={{ color: rankStyle.text }}
+                >
+                  {summary.rank}
+                </span>
+              </div>
+            )}
           </div>
 
-          {isVictory && (
-            <div className="flex flex-col items-center px-4 py-2 rounded bg-[#1c1722] border border-[#f59e0b]/45">
-              <span className="text-[10px] tracking-widest text-[#d4bc8c]">RANK</span>
-              <span className="font-display text-3xl font-extrabold text-[#fbbf24]">
-                {summary.rank}
+          {/* Explicit Cause of Defeat Banner */}
+          {!isVictory && summary.causeOfDefeat && (
+            <div className="px-3.5 py-2.5 rounded-[2px] bg-[#281312] border border-[#A82A24]/80 text-xs sm:text-sm text-[#EDE2D0]">
+              <span className="font-bold uppercase tracking-wider text-[#FFB85C] mr-2">
+                Cause:
               </span>
+              <span>{summary.causeOfDefeat}</span>
             </div>
           )}
-        </div>
 
-        {/* 3 Mastery / Progress Stat Tiles */}
-        <div className="mt-6 grid grid-cols-3 gap-3">
-          <div className="p-3 rounded bg-[#161c2a] border border-[#d4bc8c]/15">
-            <div className="text-[11px] text-[#94a3b8]">
-              {isVictory ? 'Clear Time' : 'Targets Slain'}
+          {/* Fixed-Width Mission Telemetry Strip */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+            <div className="p-3 rounded-[2px] bg-[#12171E] border border-[#3B444E]">
+              <div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#777B80]">
+                Clear Time
+              </div>
+              <div className="mt-1 font-mono-num text-lg font-bold text-[#EDE2D0]">
+                {formatClock(summary.clearTimeSeconds)}
+              </div>
             </div>
-            <div className="mt-1 font-mono-num text-xl font-bold text-[#f8f5ec]">
-              {isVictory
-                ? `${Math.round(summary.clearTimeSeconds)}s`
-                : `${summary.kills} / ${summary.totalTargets}`}
+
+            <div className="p-3 rounded-[2px] bg-[#12171E] border border-[#3B444E]">
+              <div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#777B80]">
+                Peak Speed
+              </div>
+              <div className="mt-1 font-mono-num text-lg font-bold text-[#6D9BB5]">
+                {Math.round(summary.peakSpeedMs)} m/s
+              </div>
             </div>
-            <div className="font-mono-num text-[11px] text-[#d8b4fe]">
-              Relics {summary.relicsFound}/{summary.totalRelics}
+
+            <div className="p-3 rounded-[2px] bg-[#12171E] border border-[#3B444E]">
+              <div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#777B80]">
+                Nape Severs
+              </div>
+              <div className="mt-1 font-mono-num text-lg font-bold text-[#E89B3C]">
+                {summary.totalTargets > 0 ? `${summary.kills}/${summary.totalTargets}` : summary.kills}
+              </div>
+            </div>
+
+            <div className="p-3 rounded-[2px] bg-[#12171E] border border-[#3B444E]">
+              <div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#777B80]">
+                Score / Best
+              </div>
+              <div className="mt-1 font-mono-num text-base font-bold text-[#EDE2D0] truncate">
+                {summary.score.toLocaleString()}
+                <span className="text-xs text-[#777B80] font-normal ml-1.5">
+                  / {Math.max(summary.score, summary.bestScore).toLocaleString()}
+                </span>
+              </div>
+            </div>
+
+            <div className="p-3 rounded-[2px] bg-[#12171E] border border-[#3B444E]">
+              <div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#777B80]">
+                Completion
+              </div>
+              <div className="mt-1 font-mono-num text-lg font-bold text-[#C8D1D8]">
+                {accuracyPct}%
+              </div>
+            </div>
+
+            <div className="p-3 rounded-[2px] bg-[#12171E] border border-[#B38A4C]/55">
+              <div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#B38A4C]">
+                Rewards Earned
+              </div>
+              <div className="mt-1 font-mono-num text-base font-bold text-[#FFB85C]">
+                +{summary.meritEarned} Merit
+                <span className="text-xs text-[#B3A797] font-normal ml-1.5">
+                  +{summary.xpEarned} XP
+                </span>
+              </div>
             </div>
           </div>
 
-          <div className="p-3 rounded bg-[#161c2a] border border-[#d4bc8c]/15">
-            <div className="text-[11px] text-[#94a3b8]">Score / Best</div>
-            <div className="mt-1 font-mono-num text-xl font-bold text-[#f8f5ec]">
-              {summary.score.toLocaleString()}
-            </div>
-            <div className="font-mono-num text-[11px] text-[#94a3b8]">
-              Best {summary.bestScore.toLocaleString()}
-            </div>
-          </div>
-
-          <div className="p-3 rounded bg-[#161c2a] border border-[#d4bc8c]/15">
-            <div className="text-[11px] text-[#94a3b8]">Rewards</div>
-            <div className="mt-1 font-mono-num text-xl font-bold text-[#fbbf24]">
-              +{summary.meritEarned}
-            </div>
-            <div className="font-mono-num text-[11px] text-[#7dd3fc]">
-              +{summary.xpEarned} Hunter XP
-            </div>
-          </div>
-        </div>
-
-        <div className="mt-6 flex flex-col gap-2.5">
-          <button
-            type="button"
-            data-start="true"
-            onClick={onPrimaryAction}
-            className="w-full py-3 text-sm font-semibold rounded bg-[#991b1b] hover:bg-[#b91c1c] text-[#fdfbf7] cursor-pointer"
-          >
-            {isVictory && summary.nextChapterId
-              ? summary.nextChapterId === 'veilridge_freeroam'
-                ? 'Enter Veilridge Freeroam'
-                : 'Next Story Act'
-              : isVictory
-                ? 'Play Again'
-                : 'Try Again'}
-          </button>
-
-          <div className="grid grid-cols-3 gap-2.5">
+          {/* Actions (Primary First) */}
+          <div className="flex flex-col gap-2.5 pt-1">
             <button
               type="button"
-              onClick={onReplay}
-              className="py-2.5 text-xs font-medium rounded bg-[#1b2232] hover:bg-[#242e44] text-[#e8e1d1] border border-[#d4bc8c]/25 cursor-pointer"
+              data-testid="outcome-primary-btn"
+              onClick={onPrimaryAction}
+              className="forged-btn-primary w-full py-3.5 min-h-[48px] font-display text-sm sm:text-base font-bold uppercase tracking-[0.12em]"
             >
-              Replay
+              <CrossedBladesIcon className="w-4 h-4" />
+              <span>
+                {isVictory && summary.nextChapterId
+                  ? 'Continue to Next Chapter'
+                  : isVictory
+                    ? 'Deploy Again'
+                    : 'Retry Immediately'}
+              </span>
             </button>
-            <button
-              type="button"
-              onClick={onOpenArmory}
-              className="py-2.5 text-xs font-medium rounded bg-[#1b2232] hover:bg-[#242e44] text-[#e5cb98] border border-[#d4bc8c]/25 cursor-pointer"
-            >
-              Academy Forge
-            </button>
-            <button
-              type="button"
-              onClick={onReturnTitle}
-              className="py-2.5 text-xs font-medium rounded bg-[#1b2232] hover:bg-[#242e44] text-[#94a3b8] hover:text-[#e2e8f0] border border-[#d4bc8c]/20 cursor-pointer"
-            >
-              Title
-            </button>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <button
+                type="button"
+                onClick={onReplay}
+                className="forged-btn py-2.5 min-h-[42px] text-xs font-semibold uppercase tracking-wider"
+              >
+                Replay
+              </button>
+
+              {onOpenArmory && (
+                <button
+                  type="button"
+                  onClick={onOpenArmory}
+                  className="forged-btn-brass py-2.5 min-h-[42px] text-xs font-semibold uppercase tracking-wider"
+                >
+                  Armory
+                </button>
+              )}
+
+              {onOpenChapterSelect && (
+                <button
+                  type="button"
+                  onClick={onOpenChapterSelect}
+                  className="forged-btn py-2.5 min-h-[42px] text-xs font-semibold uppercase tracking-wider"
+                >
+                  Chapters
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={onReturnTitle}
+                className="forged-btn py-2.5 min-h-[42px] text-xs font-semibold uppercase tracking-wider text-[#B3A797]"
+              >
+                Title
+              </button>
+            </div>
           </div>
         </div>
       </div>
     </div>
   );
 }
+
+/* ── Atmospheric Loading Veil (covers required 'loading' phase) ── */
+
+export interface LoadingOverlayProps {
+  label?: string;
+  progress?: number; // 0..1 optional determinate bar
+}
+
+export function LoadingOverlay({
+  label = 'Stoking Armored Railway Boilers...',
+  progress,
+}: LoadingOverlayProps) {
+  const pct = progress !== undefined ? Math.max(4, Math.min(100, Math.round(progress * 100))) : 68;
+
+  return (
+    <div
+      data-testid="loading-overlay"
+      className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#0E1115] p-6 select-none"
+      role="status"
+      aria-live="polite"
+    >
+      <div className="max-w-md w-full flex flex-col items-center gap-5">
+        <IronRailsLockup compact />
+
+        <div className="w-full flex flex-col gap-2">
+          <div className="flex items-center justify-between text-xs text-[#B3A797]">
+            <span className="tracking-[0.1em] uppercase">{label}</span>
+            {progress !== undefined && (
+              <span className="font-mono-num text-[#E89B3C]">{pct}%</span>
+            )}
+          </div>
+          <div className="h-2 w-full bg-[#161B21] border border-[#3B444E] rounded-[1px] overflow-hidden">
+            <div
+              className="h-full transition-[width] duration-200"
+              style={{
+                width: `${pct}%`,
+                background: 'linear-gradient(90deg, #B38A4C 0%, #E89B3C 65%, #FFB85C 100%)',
+              }}
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Legacy compatibility alias */
+export const StoryTimelineModal = ChapterSelectModal;

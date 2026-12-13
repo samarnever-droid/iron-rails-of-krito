@@ -1,5 +1,35 @@
 @import "tailwindcss";
 
+:root {
+  /* Canonical Harmonized Dark-Industrial Palette (manifest.json) */
+  --bg-obsidian: #0e1115;
+  --panel-surface: #161b21;
+  --panel-surface-alpha: rgba(18, 22, 28, 0.88);
+  --panel-surface-deep: rgba(10, 13, 17, 0.94);
+  --panel-border: #3b444e;
+  --panel-accent-brass: #b38a4c;
+  --panel-accent-brass-dim: rgba(179, 138, 76, 0.36);
+
+  --text-primary: #ede2d0;
+  --text-secondary: #b3a797;
+  --text-muted: #777b80;
+
+  --accent-amber: #e89b3c;
+  --accent-amber-glow: #ffb85c;
+  --accent-ember: #d94e28;
+  --accent-crimson: #a82a24;
+  --accent-steel: #4e6b80;
+  --accent-gas: #6d9bb5;
+  --accent-blade: #c8d1d8;
+  --accent-gold: #e3a84b;
+  --shadow-deep: #07090c;
+}
+
+/* Guard against SVG / component specificity overriding the HTML hidden attribute */
+[hidden] {
+  display: none !important;
+}
+
 @layer base {
   html,
   body,
@@ -10,14 +40,23 @@
     padding: 0;
     overflow: hidden;
     font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-    background-color: #0c1015;
-    color: #f3efe6;
+    background-color: var(--bg-obsidian);
+    color: var(--text-primary);
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  button:focus-visible,
+  input:focus-visible,
+  [role="button"]:focus-visible {
+    outline: 2px solid var(--accent-amber);
+    outline-offset: 2px;
   }
 }
 
 .font-display {
   font-family: 'Cinzel', Georgia, serif;
+  letter-spacing: 0.06em;
 }
 
 .font-mono-num {
@@ -25,14 +64,362 @@
   font-variant-numeric: tabular-nums;
 }
 
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Crisp readability shadows over bright cannon flashes & dusk highlights */
 .hud-text-shadow {
-  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85), 0 0 2px rgba(0, 0, 0, 0.95);
+  text-shadow: 0 2px 6px rgba(7, 9, 12, 0.92), 0 0 2px rgba(7, 9, 12, 0.98);
 }
 
 .hud-stroke {
   paint-order: stroke fill;
-  -webkit-text-stroke: 2px rgba(10, 14, 18, 0.9);
-  text-shadow: 0 3px 10px rgba(0, 0, 0, 0.8);
+  -webkit-text-stroke: 2px rgba(7, 9, 12, 0.92);
+  text-shadow: 0 3px 10px rgba(7, 9, 12, 0.85);
+}
+
+/* Safe-area padding helpers */
+.safe-inset-hud {
+  padding-top: max(0.625rem, env(safe-area-inset-top));
+  padding-right: max(0.75rem, env(safe-area-inset-right));
+  padding-bottom: max(0.625rem, env(safe-area-inset-bottom));
+  padding-left: max(0.75rem, env(safe-area-inset-left));
+}
+
+/* Riveted Industrial Iron & Brass Panel Surfaces (never animating backdrop-filter) */
+.iron-panel {
+  background: linear-gradient(180deg, rgba(24, 30, 38, 0.94) 0%, rgba(14, 17, 21, 0.95) 100%);
+  border: 1px solid rgba(179, 138, 76, 0.38);
+  box-shadow:
+    inset 0 1px 0 rgba(237, 226, 208, 0.07),
+    inset 0 -1px 0 rgba(7, 9, 12, 0.8),
+    0 12px 34px rgba(7, 9, 12, 0.72);
+}
+
+.iron-plate {
+  background: linear-gradient(180deg, rgba(22, 27, 33, 0.9) 0%, rgba(14, 17, 21, 0.9) 100%);
+  border: 1px solid rgba(59, 68, 78, 0.82);
+  box-shadow:
+    inset 0 1px 0 rgba(200, 209, 216, 0.06),
+    0 4px 14px rgba(7, 9, 12, 0.65);
+}
+
+.brass-hairline {
+  background: linear-gradient(
+    90deg,
+    rgba(179, 138, 76, 0) 0%,
+    rgba(179, 138, 76, 0.7) 25%,
+    rgba(232, 155, 60, 0.85) 50%,
+    rgba(179, 138, 76, 0.7) 75%,
+    rgba(179, 138, 76, 0) 100%
+  );
+}
+
+/* Industrial Forged Buttons (sharp angled aesthetic — zero pill buttons) */
+.forged-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 2px;
+  border: 1px solid rgba(59, 68, 78, 0.95);
+  background: linear-gradient(180deg, #212832 0%, #151a20 100%);
+  color: var(--text-primary);
+  box-shadow:
+    inset 0 1px 0 rgba(237, 226, 208, 0.09),
+    0 2px 8px rgba(7, 9, 12, 0.6);
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease,
+    transform 100ms ease,
+    box-shadow 140ms ease;
+  cursor: pointer;
+}
+
+.forged-btn:hover:not(:disabled) {
+  border-color: rgba(179, 138, 76, 0.8);
+  background: linear-gradient(180deg, #2b3340 0%, #1a2028 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 184, 92, 0.16),
+    0 4px 14px rgba(7, 9, 12, 0.75);
+}
+
+.forged-btn:active:not(:disabled) {
+  transform: translateY(1px);
+  background: linear-gradient(180deg, #161b21 0%, #11151a 100%);
+}
+
+.forged-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.forged-btn-primary {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 2px;
+  border: 1px solid #e89b3c;
+  background: linear-gradient(180deg, #b85224 0%, #8a3216 55%, #692211 100%);
+  color: #fdf6ea;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 212, 148, 0.38),
+    inset 0 -1px 0 rgba(7, 9, 12, 0.65),
+    0 4px 18px rgba(217, 78, 40, 0.34),
+    0 2px 8px rgba(7, 9, 12, 0.8);
+  transition:
+    filter 140ms ease,
+    border-color 140ms ease,
+    transform 100ms ease,
+    box-shadow 140ms ease;
+  cursor: pointer;
+}
+
+.forged-btn-primary:hover:not(:disabled) {
+  border-color: #ffb85c;
+  filter: brightness(1.1);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 224, 175, 0.5),
+    0 6px 24px rgba(232, 155, 60, 0.4),
+    0 2px 10px rgba(7, 9, 12, 0.85);
+}
+
+.forged-btn-primary:active:not(:disabled) {
+  transform: translateY(1px);
+  filter: brightness(0.95);
+}
+
+.forged-btn-primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.forged-btn-brass {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 2px;
+  border: 1px solid rgba(179, 138, 76, 0.72);
+  background: linear-gradient(180deg, rgba(46, 38, 27, 0.94) 0%, rgba(24, 21, 18, 0.95) 100%);
+  color: #f3e6cf;
+  box-shadow:
+    inset 0 1px 0 rgba(232, 155, 60, 0.18),
+    0 3px 12px rgba(7, 9, 12, 0.65);
+  transition:
+    border-color 140ms ease,
+    background 140ms ease,
+    transform 100ms ease;
+  cursor: pointer;
+}
+
+.forged-btn-brass:hover:not(:disabled) {
+  border-color: #e89b3c;
+  background: linear-gradient(180deg, rgba(64, 50, 32, 0.96) 0%, rgba(30, 26, 20, 0.96) 100%);
+}
+
+.forged-btn-brass:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+/* Engraved mechanical keycap badge */
+.key-cap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.5rem;
+  height: 1.45rem;
+  padding: 0 0.35rem;
+  border-radius: 2px;
+  border: 1px solid rgba(179, 138, 76, 0.55);
+  background: linear-gradient(180deg, #252c36 0%, #12161c 100%);
+  color: #f3e8d6;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  box-shadow:
+    inset 0 1px 0 rgba(237, 226, 208, 0.14),
+    0 2px 0 rgba(7, 9, 12, 0.9);
+}
+
+/* Styled range inputs (brass thumb over gunmetal rail) */
+.iron-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 2px;
+  background: #252d37;
+  border: 1px solid #3b444e;
+  outline: none;
+}
+
+.iron-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #e89b3c 0%, #b38a4c 100%);
+  border: 1px solid #0e1115;
+  box-shadow: 0 0 6px rgba(232, 155, 60, 0.45);
+  cursor: pointer;
+}
+
+.iron-slider::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #e89b3c 0%, #b38a4c 100%);
+  border: 1px solid #0e1115;
+  box-shadow: 0 0 6px rgba(232, 155, 60, 0.45);
+  cursor: pointer;
+}
+
+/* Subtle custom dark scrollbar for modal sheets */
+.iron-scroll::-webkit-scrollbar {
+  width: 7px;
+}
+
+.iron-scroll::-webkit-scrollbar-track {
+  background: #0e1115;
+}
+
+.iron-scroll::-webkit-scrollbar-thumb {
+  background: #3b444e;
+  border-radius: 2px;
+}
+
+.iron-scroll::-webkit-scrollbar-thumb:hover {
+  background: #b38a4c;
+}
+
+/* Keyframes */
+@keyframes modalContentIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-modal-in {
+  animation: modalContentIn 180ms cubic-bezier(0.2, 0.9, 0.2, 1) forwards;
+}
+
+@keyframes portraitImpactShake {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  18% {
+    transform: translate3d(-4px, 2px, 0) rotate(-0.8deg);
+  }
+  36% {
+    transform: translate3d(4px, -2px, 0) rotate(0.8deg);
+  }
+  54% {
+    transform: translate3d(-3px, -1px, 0) rotate(-0.4deg);
+  }
+  72% {
+    transform: translate3d(2px, 1px, 0);
+  }
+}
+
+.animate-portrait-shake {
+  animation: portraitImpactShake 340ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+@keyframes emberFloat {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.8);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.85;
+  }
+  80% {
+    opacity: 0.55;
+  }
+  100% {
+    transform: translate3d(42px, -120px, 0) scale(0.3);
+    opacity: 0;
+  }
+}
+
+.animate-ember {
+  animation-name: emberFloat;
+  animation-timing-function: ease-out;
+  animation-iteration-count: infinite;
+}
+
+@keyframes qteUrgentPulse {
+  0%,
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(217, 78, 40, 0.55);
+  }
+  50% {
+    transform: scale(1.045);
+    box-shadow: 0 0 24px 6px rgba(217, 78, 40, 0.35);
+  }
+}
+
+.animate-qte-pulse {
+  animation: qteUrgentPulse 720ms ease-in-out infinite;
+}
+
+@keyframes hitBurstFlash {
+  0% {
+    opacity: 0.95;
+    transform: scale(0.85);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.65);
+  }
+}
+
+.animate-hit-burst {
+  animation: hitBurstFlash 380ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes bannerReveal {
+  0% {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-banner-in {
+  animation: bannerReveal 260ms ease-out forwards;
+}
+
+@keyframes lowWarnPulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.52;
+  }
+}
+
+.animate-low-warn {
+  animation: lowWarnPulse 900ms ease-in-out infinite;
 }
 
 @keyframes slashFlash {
@@ -50,9 +437,27 @@
   animation: slashFlash 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+/* Reduced motion compliance (OS media query + in-game ControlSettings toggle) */
 @media (prefers-reduced-motion: reduce) {
+  .animate-modal-in,
+  .animate-portrait-shake,
+  .animate-ember,
+  .animate-qte-pulse,
+  .animate-hit-burst,
+  .animate-banner-in,
+  .animate-low-warn,
   .animate-slash-flash {
-    animation: none;
-    opacity: 0;
+    animation: none !important;
   }
+}
+
+[data-reduced-motion='true'] .animate-modal-in,
+[data-reduced-motion='true'] .animate-portrait-shake,
+[data-reduced-motion='true'] .animate-ember,
+[data-reduced-motion='true'] .animate-qte-pulse,
+[data-reduced-motion='true'] .animate-hit-burst,
+[data-reduced-motion='true'] .animate-banner-in,
+[data-reduced-motion='true'] .animate-low-warn,
+[data-reduced-motion='true'] .animate-slash-flash {
+  animation: none !important;
 }

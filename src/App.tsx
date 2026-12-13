@@ -1,16 +1,5 @@
-/**
- * @license
- * SPDX-License-Identifier: Apache-2.0
- */
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { GameHud } from './components/GameHud';
-import {
-  ArmoryModal,
-  OutcomeModal,
-  PauseModal,
-  StoryTimelineModal,
-} from './components/Overlays';
-import { TitleScreen } from './components/TitleScreen';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { GameCoordinator } from './game/GameCoordinator';
 import {
   CHAPTERS,
   getChapterById,
@@ -19,9 +8,6 @@ import {
   purchaseUpgradeInSave,
   unlockSpellInSave,
 } from './game/chapters';
-import { type LiveProgressEvent, OdmGameEngine } from './game/engine';
-import type { AnimeExpressionId } from './game/animeFaceShader';
-import { PORTRAIT_CAMERA_MODES, type PortraitCameraMode } from './game/animePortraitCast';
 import type {
   ChapterId,
   ControlSettings,
@@ -33,338 +19,257 @@ import type {
   UpgradeKey,
   VirtualAction,
 } from './game/types';
+import { TitleScreen } from './components/TitleScreen';
+import { GameHud } from './components/GameHud';
+import { DialogueOverlay } from './components/DialogueOverlay';
+import { InteractiveBeatOverlay } from './components/InteractiveBeatOverlay';
+import { ChapterSelectModal } from './components/ChapterSelectModal';
+import { CodexModal } from './components/CodexModal';
+import {
+  ArmoryModal,
+  ControlsModal,
+  LoadingOverlay,
+  OutcomeModal,
+  PauseModal,
+  SettingsModal,
+} from './components/Overlays';
+
+type SubModal = 'none' | 'chapters' | 'codex' | 'armory' | 'settings' | 'controls';
 
 export default function App() {
-  const mountRef = useRef<HTMLDivElement | null>(null);
-  const engineRef = useRef<OdmGameEngine | null>(null);
-
-  const [save, setSave] = useState<SaveData>(() => loadSaveData());
-  const saveRef = useRef(save);
-  saveRef.current = save;
-
-  const [selectedChapterId, setSelectedChapterId] = useState<ChapterId>(() =>
-    save.completedChapters.includes('umbral_dojo') ? 'veilridge_academy' : 'umbral_dojo',
-  );
-  const selectedChapterRef = useRef(selectedChapterId);
-  selectedChapterRef.current = selectedChapterId;
-
-  const [phase, setPhase] = useState<GamePhase>('title');
+  const mountRef = useRef<HTMLDivElement>(null);
+  const gameRef = useRef<GameCoordinator | null>(null);
+  const saveRef = useRef<SaveData>(loadSaveData());
+  const [save, setSave] = useState<SaveData>(saveRef.current);
+  const [phase, setPhase] = useState<GamePhase>('loading');
   const [hud, setHud] = useState<HudSnapshot | null>(null);
   const [summary, setSummary] = useState<RunSummary | null>(null);
+  const [selectedId, setSelectedId] = useState<ChapterId>(CHAPTERS[0].id);
+  const selectedRef = useRef(selectedId);
+  selectedRef.current = selectedId;
+  const [sub, setSub] = useState<SubModal>('none');
   const [muted, setMuted] = useState(false);
-  const [activeSubModal, setActiveSubModal] = useState<'none' | 'timeline' | 'armory'>('none');
-  const [portraitMode, setPortraitMode] = useState<PortraitCameraMode>('hero_full');
-  const [expression, setExpression] = useState<AnimeExpressionId>('focused');
+  const [audioUnlocked, setAudioUnlocked] = useState(false);
+  const [starting, setStarting] = useState(false);
 
-  const handleProgressEvent = useCallback((ev: LiveProgressEvent) => {
-    setSave((prev) => {
-      const updated: SaveData = {
-        ...prev,
-        merit: prev.merit + ev.meritDelta,
-        hunterXp: prev.hunterXp + ev.xpDelta,
-        relicsCollected: prev.relicsCollected + (ev.relicFound ? 1 : 0),
-        mastersSlain: prev.mastersSlain + (ev.masterSlain ? 1 : 0),
-      };
-      persistSaveData(updated);
-      return updated;
-    });
-  }, []);
-
-  const handleProgressEventRef = useRef(handleProgressEvent);
-  handleProgressEventRef.current = handleProgressEvent;
-
-  const handleRunComplete = useCallback((run: RunSummary) => {
-    setSummary(run);
-    setSave((prev) => {
-      const ch = getChapterById(run.chapterId);
-      const nextUnlocked =
-        run.outcome === 'victory'
-          ? Math.min(CHAPTERS.length - 1, Math.max(prev.highestUnlockedChapter, ch.index + 1))
-          : prev.highestUnlockedChapter;
-      const completed =
-        run.outcome === 'victory' && !prev.completedChapters.includes(run.chapterId)
-          ? [...prev.completedChapters, run.chapterId]
-          : prev.completedChapters;
-      const updated: SaveData = {
-        ...prev,
-        highestUnlockedChapter: nextUnlocked,
-        merit: prev.merit + run.meritEarned,
-        bestScores: {
-          ...prev.bestScores,
-          [run.chapterId]: Math.max(prev.bestScores[run.chapterId] ?? 0, run.score),
-        },
-        completedChapters: completed,
-      };
-      persistSaveData(updated);
-      return updated;
-    });
-  }, []);
-
-  const handleRunCompleteRef = useRef(handleRunComplete);
-  handleRunCompleteRef.current = handleRunComplete;
-
-  // Mount Three.js WebGLRenderer & OdmGameEngine ONCE
-  useEffect(() => {
-    const el = mountRef.current;
-    if (!el) return;
-
-    document.body.dataset.state = 'title';
-    const initialSave = saveRef.current;
-    const engine = new OdmGameEngine(
-      el,
-      selectedChapterRef.current,
-      initialSave.upgrades,
-      {
-        onHudUpdate: (snap) => setHud(snap),
-        onPhaseChange: (nextPhase) => setPhase(nextPhase),
-        onRunComplete: (run) => handleRunCompleteRef.current(run),
-        onProgressEvent: (ev) => handleProgressEventRef.current(ev),
-        onZoneTransfer: (chapterId) => setSelectedChapterId(chapterId),
-      },
-      initialSave.controls,
-      {
-        hunterXp: initialSave.hunterXp,
-        mastersSlain: initialSave.mastersSlain,
-        unlockedSpells: initialSave.unlockedSpells,
-      },
-    );
-    engineRef.current = engine;
-
-    const params = new URLSearchParams(window.location.search);
-    const chapterParam = params.get('chapter') as ChapterId | null;
-    const startId: ChapterId =
-      chapterParam && CHAPTERS.some((c) => c.id === chapterParam)
-        ? chapterParam
-        : selectedChapterRef.current;
-
-    if (params.get('closeup') === '1') {
-      setPortraitMode('face_closeup');
-      setExpression(PORTRAIT_CAMERA_MODES.face_closeup.recommendedExpression);
-      engine.setTitleCameraMode('face_closeup');
-    } else if (params.get('profile') === '1') {
-      setPortraitMode('side_profile');
-      setExpression(PORTRAIT_CAMERA_MODES.side_profile.recommendedExpression);
-      engine.setTitleCameraMode('side_profile');
-    }
-
-    if (params.get('autostart') === '1') {
-      setSelectedChapterId(startId);
-      const best = initialSave.bestScores[startId] ?? 0;
-      engine.startChapter(startId, best);
-    }
-
-    return () => {
-      engine.dispose();
-      engineRef.current = null;
-    };
+  const commitSave = useCallback((next: SaveData) => {
+    saveRef.current = next;
+    persistSaveData(next);
+    setSave(next);
+    gameRef.current?.updateSave(next);
   }, []);
 
   useEffect(() => {
-    engineRef.current?.setUpgrades(save.upgrades);
-  }, [save.upgrades]);
-
-  useEffect(() => {
-    engineRef.current?.setUnlockedSpells(save.unlockedSpells);
-  }, [save.unlockedSpells]);
-
-  useEffect(() => {
-    engineRef.current?.setControlSettings(save.controls);
-  }, [save.controls]);
-
-  useEffect(() => {
-    engineRef.current?.setBaseProgression(save.hunterXp, save.mastersSlain);
-  }, [save.hunterXp, save.mastersSlain]);
-
-  const handleDeploy = useCallback((chapterId?: ChapterId) => {
-    const id = chapterId ?? selectedChapterRef.current;
-    setSelectedChapterId(id);
-    setActiveSubModal('none');
-    setSummary(null);
-    const best = saveRef.current.bestScores[id] ?? 0;
-    engineRef.current?.startChapter(id, best);
-  }, []);
-
-  // Title-to-Start Keyboard Handshake (Enter or Space launches directly from title)
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (phase === 'title' && activeSubModal === 'none') {
-        if (e.code === 'Enter' || e.code === 'Space') {
-          e.preventDefault();
-          handleDeploy();
+    if (!mountRef.current) return;
+    const game = new GameCoordinator({
+      container: mountRef.current,
+      saveData: saveRef.current,
+      onHudSnapshot: setHud,
+      onRunComplete: (s) => {
+        setSummary(s);
+        if (s.outcome === 'victory') {
+          const prev = saveRef.current;
+          const completed = prev.completedChapters.includes(s.chapterId)
+            ? prev.completedChapters
+            : [...prev.completedChapters, s.chapterId];
+          commitSave({
+            ...prev,
+            completedChapters: completed,
+            merit: prev.merit + s.meritEarned,
+            hunterXp: prev.hunterXp + s.xpEarned,
+            bestScores: {
+              ...prev.bestScores,
+              [s.chapterId]: Math.max(prev.bestScores[s.chapterId] ?? 0, s.score),
+            },
+          });
         }
+      },
+      onPhaseChange: (_p, next) => setPhase(next),
+    });
+    gameRef.current = game;
+    game.start().then(() => {
+      const params = new URLSearchParams(window.location.search);
+      const ch = params.get('chapter') as ChapterId | null;
+      if (params.get('autostart') === '1' && ch && CHAPTERS.some((c) => c.id === ch)) {
+        setSelectedId(ch);
+        void game.startChapter(ch);
       }
+    });
+    return () => {
+      game.dispose();
+      gameRef.current = null;
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [phase, activeSubModal, handleDeploy]);
+  }, [commitSave]);
 
-  const handleSelectChapter = useCallback((id: ChapterId) => {
-    setSelectedChapterId(id);
-    const best = saveRef.current.bestScores[id] ?? 0;
-    engineRef.current?.loadChapterWorld(id, best);
-  }, []);
-
-  const handlePurchaseUpgrade = useCallback((key: UpgradeKey) => {
-    setSave((prev) => {
-      const next = purchaseUpgradeInSave(prev, key);
-      if (!next) return prev;
-      persistSaveData(next);
-      return next;
-    });
-  }, []);
-
-  const handleUnlockSpell = useCallback((spellId: SpellCutId) => {
-    setSave((prev) => {
-      const next = unlockSpellInSave(prev, spellId);
-      if (!next) return prev;
-      persistSaveData(next);
-      return next;
-    });
-  }, []);
-
-  const handleChangeControls = useCallback((controls: ControlSettings) => {
-    setSave((prev) => {
-      const next: SaveData = { ...prev, controls };
-      persistSaveData(next);
-      return next;
-    });
-  }, []);
-
-  const handleToggleMute = useCallback(() => {
-    setMuted((prev) => {
-      const next = !prev;
-      engineRef.current?.setMuted(next);
-      return next;
-    });
-  }, []);
-
-  const handlePause = useCallback(() => {
-    engineRef.current?.pause();
-  }, []);
-
-  const handleResume = useCallback(() => {
-    setActiveSubModal('none');
-    engineRef.current?.resume();
-  }, []);
-
-  const handleRestart = useCallback(() => {
-    setActiveSubModal('none');
+  const deploy = useCallback(async (id?: ChapterId) => {
+    const target = id ?? selectedRef.current;
+    setSelectedId(target);
+    setSub('none');
     setSummary(null);
-    const id = selectedChapterRef.current;
-    const best = saveRef.current.bestScores[id] ?? 0;
-    engineRef.current?.restartCurrentChapter(best);
+    setStarting(true);
+    try {
+      await gameRef.current?.startChapter(target);
+    } finally {
+      setStarting(false);
+    }
   }, []);
 
-  const handleReturnTitle = useCallback(() => {
-    setActiveSubModal('none');
+  const unlockAudio = useCallback(() => {
+    void gameRef.current?.unlockAudio().then((ok) => setAudioUnlocked(ok));
+  }, []);
+
+  const toggleMute = useCallback(() => {
+    setMuted((m) => {
+      gameRef.current?.setMuted(!m);
+      return !m;
+    });
+  }, []);
+
+  const changeControls = useCallback(
+    (controls: ControlSettings) => {
+      commitSave({ ...saveRef.current, controls });
+      gameRef.current?.setControls(controls);
+    },
+    [commitSave],
+  );
+
+  const returnTitle = useCallback(() => {
+    setSub('none');
     setSummary(null);
-    engineRef.current?.returnToTitle();
+    void gameRef.current?.returnToTitle();
   }, []);
 
-  const selectedChapter = getChapterById(selectedChapterId);
+  const closeSub = useCallback(() => setSub('none'), []);
+  const selected = getChapterById(selectedId);
+  const reduced = save.controls.reducedMotion;
 
   return (
     <main className="relative w-screen h-screen overflow-hidden bg-[#0c0f16]">
-      {/* Dedicated isolated WebGL canvas mount */}
       <div ref={mountRef} className="fixed inset-0 w-full h-full" />
 
-      {/* Title Screen Overlay */}
-      {phase === 'title' && activeSubModal === 'none' && (
+      {phase === 'loading' && <LoadingOverlay label="Forging the Iron Rails…" />}
+      {starting && phase !== 'loading' && <LoadingOverlay label="Loading chapter…" />}
+
+      {phase === 'title' && sub === 'none' && (
         <TitleScreen
-          selectedChapter={selectedChapter}
+          selectedChapter={selected}
           save={save}
-          portraitMode={portraitMode}
-          expression={expression}
-          onChangePortraitMode={(mode) => {
-            setPortraitMode(mode);
-            setExpression(PORTRAIT_CAMERA_MODES[mode].recommendedExpression);
-            engineRef.current?.setTitleCameraMode(mode);
-          }}
-          onChangeExpression={(expr) => {
-            setExpression(expr);
-            engineRef.current?.setTitleExpression(expr);
-          }}
-          onDeploy={() => handleDeploy()}
-          onOpenTimeline={() => setActiveSubModal('timeline')}
-          onOpenArmory={() => setActiveSubModal('armory')}
-        />
-      )}
-
-      {/* Active Gameplay HUD */}
-      {phase === 'playing' && hud && (
-        <GameHud
-          hud={hud}
           muted={muted}
-          onToggleMute={handleToggleMute}
-          onPause={handlePause}
-          onRestart={handleRestart}
-          onTransferZone={(id) => {
-            const best = saveRef.current.bestScores[id] ?? 0;
-            engineRef.current?.transferToChapter(id, best);
-          }}
-          onVirtualMove={(fwd, right) => engineRef.current?.setVirtualMove(fwd, right)}
-          onVirtualHold={(action, active) => engineRef.current?.setVirtualHold(action, active)}
-          onVirtualAction={(action: VirtualAction) => engineRef.current?.triggerVirtualAction(action)}
+          audioUnlocked={audioUnlocked}
+          reducedMotion={reduced}
+          onBeginStory={() => void deploy(CHAPTERS[0].id)}
+          onContinueChapter={(id) => void deploy(id)}
+          onOpenChapterSelect={() => setSub('chapters')}
+          onOpenCodex={() => setSub('codex')}
+          onOpenArmory={() => setSub('armory')}
+          onOpenSettings={() => setSub('settings')}
+          onOpenControls={() => setSub('controls')}
+          onToggleMute={toggleMute}
+          onUnlockAudio={unlockAudio}
         />
       )}
 
-      {/* Pause Modal */}
-      {phase === 'paused' && activeSubModal === 'none' && hud && (
+      {(phase === 'playing' || phase === 'cutscene' || phase === 'qte') && hud && (
+        <>
+          <GameHud
+            hud={hud}
+            muted={muted}
+            reducedMotion={reduced}
+            onToggleMute={toggleMute}
+            onPause={() => gameRef.current?.togglePause()}
+            onRestart={() => void deploy(selectedRef.current)}
+            onTransferZone={(id) => void deploy(id)}
+            onVirtualMove={(f, r) => gameRef.current?.setVirtualStick(r, f)}
+            onVirtualHold={(a, on) => gameRef.current?.setVirtualAction(a as VirtualAction, on)}
+            onVirtualAction={(a) => gameRef.current?.setVirtualAction(a, true)}
+          />
+          <DialogueOverlay
+            dialogue={hud.dialogue ?? null}
+            reducedMotion={reduced}
+            onAdvance={() => gameRef.current?.advanceDialogue()}
+            onSkipScene={() => gameRef.current?.skipScene()}
+          />
+          <InteractiveBeatOverlay
+            qte={hud.qte ?? null}
+            reducedMotion={reduced}
+            onTriggerAction={() => gameRef.current?.triggerQte()}
+          />
+        </>
+      )}
+
+      {phase === 'paused' && sub === 'none' && hud && (
         <PauseModal
           chapterTitle={hud.chapterTitle}
-          isFreeroam={hud.isFreeroam}
+          isStoryScene={hud.isStoryScene}
           kills={hud.kills}
           totalTargets={hud.totalTargets}
           relicsFound={hud.relicsFound}
           totalRelics={hud.totalRelics}
           elapsedSeconds={hud.elapsedSeconds}
           controls={save.controls}
-          onChangeControls={handleChangeControls}
-          onResume={handleResume}
-          onRestart={handleRestart}
-          onOpenWorldMap={() => setActiveSubModal('timeline')}
-          onOpenArmory={() => setActiveSubModal('armory')}
-          onReturnTitle={handleReturnTitle}
+          muted={muted}
+          onToggleMute={toggleMute}
+          onChangeControls={changeControls}
+          onResume={() => gameRef.current?.togglePause()}
+          onRestart={() => void deploy(selectedRef.current)}
+          onOpenChapterSelect={() => setSub('chapters')}
+          onOpenCodex={() => setSub('codex')}
+          onOpenArmory={() => setSub('armory')}
+          onReturnTitle={returnTitle}
         />
       )}
 
-      {/* Victory / Defeat Outcome Modal */}
-      {(phase === 'victory' || phase === 'defeat') && activeSubModal === 'none' && summary && (
+      {(phase === 'victory' || phase === 'defeat') && sub === 'none' && summary && (
         <OutcomeModal
           summary={summary}
-          onPrimaryAction={() => {
-            if (summary.outcome === 'victory' && summary.nextChapterId) {
-              handleDeploy(summary.nextChapterId);
-            } else {
-              handleRestart();
-            }
-          }}
-          onReplay={handleRestart}
-          onOpenArmory={() => setActiveSubModal('armory')}
-          onReturnTitle={handleReturnTitle}
+          onPrimaryAction={() =>
+            void deploy(
+              summary.outcome === 'victory' && summary.nextChapterId
+                ? summary.nextChapterId
+                : selectedRef.current,
+            )
+          }
+          onReplay={() => void deploy(selectedRef.current)}
+          onOpenArmory={() => setSub('armory')}
+          onOpenChapterSelect={() => setSub('chapters')}
+          onReturnTitle={returnTitle}
         />
       )}
 
-      {/* World Map & Freeroam Selector Modal */}
-      {activeSubModal === 'timeline' && (
-        <StoryTimelineModal
+      {sub === 'chapters' && (
+        <ChapterSelectModal
           save={save}
-          selectedChapterId={selectedChapterId}
-          onSelectChapter={handleSelectChapter}
-          onDeployChapter={(id) => handleDeploy(id)}
-          onClose={() => setActiveSubModal('none')}
+          selectedChapterId={selectedId}
+          onSelectChapter={setSelectedId}
+          onDeployChapter={(id) => void deploy(id)}
+          onClose={closeSub}
         />
       )}
-
-      {/* Academy Forge Modal (Spell-Cuts & Umbral Rig Upgrades) */}
-      {activeSubModal === 'armory' && (
+      {sub === 'codex' && <CodexModal save={save} onClose={closeSub} />}
+      {sub === 'armory' && (
         <ArmoryModal
           save={save}
-          onPurchase={handlePurchaseUpgrade}
-          onUnlockSpell={handleUnlockSpell}
-          onClose={() => setActiveSubModal('none')}
+          onPurchase={(k: UpgradeKey) => {
+            const next = purchaseUpgradeInSave(saveRef.current, k);
+            if (next) commitSave(next);
+          }}
+          onUnlockSpell={(s: SpellCutId) => {
+            const next = unlockSpellInSave(saveRef.current, s);
+            if (next) commitSave(next);
+          }}
+          onClose={closeSub}
         />
       )}
+      {sub === 'settings' && (
+        <SettingsModal
+          controls={save.controls}
+          muted={muted}
+          onToggleMute={toggleMute}
+          onChangeControls={changeControls}
+          onClose={closeSub}
+        />
+      )}
+      {sub === 'controls' && <ControlsModal onClose={closeSub} />}
     </main>
   );
 }
