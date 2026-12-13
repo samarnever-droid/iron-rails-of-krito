@@ -64,7 +64,10 @@ export default function App() {
     const game = new GameCoordinator({
       container: mountRef.current,
       saveData: saveRef.current,
-      onHudSnapshot: setHud,
+      onHudSnapshot: (h) => {
+        setHud(h);
+        setPhase(h.phase);
+      },
       onRunComplete: (s) => {
         setSummary(s);
         if (s.outcome === 'victory') {
@@ -88,6 +91,7 @@ export default function App() {
     });
     gameRef.current = game;
     game.start().then(() => {
+      setPhase(game.gameplay.getPhase());
       const params = new URLSearchParams(window.location.search);
       const ch = params.get('chapter') as ChapterId | null;
       if (params.get('autostart') === '1' && ch && CHAPTERS.some((c) => c.id === ch)) {
