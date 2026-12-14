@@ -78,10 +78,14 @@ export class GameCoordinator {
     this.lighting = new LightingRig({
       scene: this.scene,
       opaqueGroup: this.pipeline.opaqueGroup,
+      shadowMapSize: this.pipeline.qualityConfig.shadowMapSize,
       bus: this.bus,
       onExposureChange: (exposure, env) => {
         this.pipeline.setExposure(exposure);
         this.pipeline.setEnvironmentIntensity(env);
+      },
+      onFogChange: (fogColorHex, fogDensity) => {
+        this.pipeline.syncBaseFog(fogColorHex, fogDensity);
       },
     });
     this.audio = new GameAudioSystem();
@@ -153,6 +157,9 @@ export class GameCoordinator {
         hideDebugUi: () => {},
         setState: (name) => this.gameplay.applyTestState(name),
         getAvailableStates: () => this.gameplay.getAvailableTestStates(),
+        setColorLayer: (idOrConfig) => this.pipeline.setColorLayer(idOrConfig),
+        getColorLayer: () => this.pipeline.getColorLayer(),
+        listColorLayers: () => this.pipeline.listColorLayers(),
       }),
     );
 

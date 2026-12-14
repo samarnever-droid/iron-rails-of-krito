@@ -1,5 +1,6 @@
 import type * as THREE from 'three';
 import type { ChapterId, GamePhase, QualityTier, Vec3 } from '../game/types';
+import type { ColorLayerConfig } from '../shaders/colorLayers';
 
 export interface DiagnosticsStateSnapshot {
   phase: GamePhase;
@@ -25,6 +26,9 @@ export interface ThreeGameTestHooks {
   hideDebugUi: (on: boolean) => void;
   setState: (name: string) => Promise<{ state: string }>;
   getAvailableStates: () => string[];
+  setColorLayer: (idOrConfig: string | Partial<ColorLayerConfig>) => ColorLayerConfig;
+  getColorLayer: () => ColorLayerConfig;
+  listColorLayers: () => ColorLayerConfig[];
 }
 
 declare global {

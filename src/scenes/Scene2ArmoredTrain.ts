@@ -273,7 +273,7 @@ export class Scene2ArmoredTrain implements IRailScene {
       yaw: number;
       anim: 'idle_seated' | 'idle';
     }> = [
-      { id: 'kreepa', pos: { x: -0.8, y: 0, z: -1.15 }, yaw: 0.15, anim: 'idle_seated' },
+      { id: 'kreepa', pos: { x: -0.8, y: 0, z: -1.26 }, yaw: 0.15, anim: 'idle_seated' },
       { id: 'ahil', pos: { x: -0.3, y: 0, z: 1.18 }, yaw: Math.PI - 0.25, anim: 'idle_seated' },
       { id: 'general', pos: { x: 2.4, y: 0, z: 0.0 }, yaw: -Math.PI * 0.5, anim: 'idle' },
     ];
@@ -347,7 +347,19 @@ export class Scene2ArmoredTrain implements IRailScene {
       if (p.actorId === 'kreepa' || p.actorId === 'ahil' || p.actorId === 'general') {
         const actor = this.actors.get(p.actorId);
         if (actor) {
-          actor.applyStoryPoseCue(p);
+          let adjustedCue = p;
+          if (p.position) {
+            const clampedX = Math.max(-6.8, Math.min(6.8, p.position.x));
+            let clampedZ = Math.max(-1.32, Math.min(1.32, p.position.z));
+            if (p.actorId === 'kreepa' && (p.pose === 'seated_train' || p.pose === 'check_skirt_shock')) {
+              clampedZ = -1.26;
+            }
+            adjustedCue = {
+              ...p,
+              position: { x: clampedX, y: Math.max(0, p.position.y), z: clampedZ },
+            };
+          }
+          actor.applyStoryPoseCue(adjustedCue);
           if (p.visible !== undefined) actor.group.visible = p.visible;
         }
       }

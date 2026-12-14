@@ -65,10 +65,17 @@ export class Scene1AKritoFeast implements IRailScene {
   private knifeRestPos = new THREE.Vector3(0.78, 0.79, 0.4);
 
   private readonly beams: THREE.Object3D[] = [];
+  private readonly beamRestX: number[] = [];
   private readonly beamRestY: number[] = [];
+  private readonly beamBlocksSide: Array<-1 | 1> = [-1, 1, -1];
   private readonly beamFallProgress: number[] = [0, 0, 0];
   private readonly hallwayObstacles: HallwayBeamObstacle[] = [];
   private readonly rattleProps: RattleProp[] = [];
+  private readonly seatAnchors = new Map<FarmActorId, { pos: Vec3; yaw: number }>([
+    ['dad', { pos: { x: -1.86, y: 0, z: 0.0 }, yaw: Math.PI * 0.5 }],
+    ['mom', { pos: { x: -0.52, y: 0, z: -0.9 }, yaw: 0 }],
+    ['kreepa', { pos: { x: 0.52, y: 0, z: 0.88 }, yaw: Math.PI }],
+  ]);
 
   private almirahState: 'upright' | 'falling' | 'collapsed_shelter' | 'heaved_aside' = 'upright';
   private almirahFall = 0;
@@ -213,13 +220,23 @@ export class Scene1AKritoFeast implements IRailScene {
     this.opaqueGroup.add(this.almirahRoot);
     this.namedObjects.set('almirah', this.almirahRoot);
 
-    // Fallback hallway beams aligned with `farmhouse_interior.glb` FallingBeam_0..2 Z coords
-    const beamZ = [-10.5, -16.5, -21.5];
+    // Fallback hallway beams aligned with `farmhouse_interior.glb` FallingBeam_0..2 Z coords.
+    // Every fallen beam leaves a generous alternating left/right side-dodge lane (never full-width).
+    const beamZ = [-10.5, -16.5, -20.2];
     beamZ.forEach((z, i) => {
+      const blocksSide: -1 | 1 = i % 2 === 0 ? -1 : 1;
       const b = mkFallback(this.fallbackInteriorGroup, 3.6, 0.36, 0.24, dark, 0, 3.56, z, `hallBeam_${i}`);
       this.beams.push(b);
+      this.beamRestX.push(0);
       this.beamRestY.push(3.56);
-      this.hallwayObstacles.push({ id: `beam_${i}`, z, minX: -1.65, maxX: 1.65, fallen: false });
+      this.beamBlocksSide[i] = blocksSide;
+      this.hallwayObstacles.push({
+        id: `beam_${i}`,
+        z,
+        minX: blocksSide < 0 ? -1.85 : 0.05,
+        maxX: blocksSide < 0 ? -0.05 : 1.85,
+        fallen: false,
+      });
     });
 
     this.grappleAnchors.push({ position: { x: 0, y: 3.6, z: 0 }, kind: 'beam' });
@@ -254,14 +271,18 @@ export class Scene1AKritoFeast implements IRailScene {
       const realSouthWin = findNodeByPattern(this.interior.root, ['WindowSouth', 'WindowFrame'], this.interior.nodes);
       if (realSouthWin) this.namedObjects.set('southWindow', realSouthWin);
 
-      // Bind real FallingBeam_0..2 nodes so they physically crash into the hallway!
+      // Bind real FallingBeam_0..2 nodes so they physically crash into alternating side lanes!
       for (let i = 0; i < 3; i++) {
         const realBeam = findNodeByPattern(this.interior.root, [`FallingBeam_${i}`], this.interior.nodes);
         if (realBeam) {
           this.beams[i] = realBeam;
+          this.beamRestX[i] = realBeam.position.x;
           this.beamRestY[i] = realBeam.position.y;
           if (this.hallwayObstacles[i]) {
-            this.hallwayObstacles[i].z = realBeam.position.z;
+            // Keep final beam slightly ahead of diveTriggerZ (-21.5) so it's dodgeable/vaultable cleanly
+            const safeZ = i === 2 ? Math.max(realBeam.position.z, -20.2) : realBeam.position.z;
+            this.hallwayObstacles[i].z = safeZ;
+            realBeam.position.z = safeZ;
           }
         }
       }
@@ -276,6 +297,25 @@ export class Scene1AKritoFeast implements IRailScene {
 
       const realTable = findNodeByPattern(this.feastProps.root, ['DiningTable'], this.feastProps.nodes);
       if (realTable) this.namedObjects.set('diningTable', realTable);
+
+      // Align Dad, Mom, and Kreepa seat anchors directly to the real dining chairs
+      this.feastProps.root.updateMatrixWorld(true);
+      const chairDefs: Array<[FarmActorId, string, Vec3, number]> = [
+        ['dad', 'ChairDad', { x: 0.08, y: 0, z: 0 }, Math.PI * 0.5],
+        ['mom', 'ChairMom', { x: 0, y: 0, z: 0.06 }, 0],
+        ['kreepa', 'ChairKreepa', { x: 0, y: 0, z: -0.06 }, Math.PI],
+      ];
+      for (const [actorId, chairName, inwardOffset, yaw] of chairDefs) {
+        const chairNode = findNodeByPattern(this.feastProps.root, [chairName], this.feastProps.nodes);
+        if (chairNode) {
+          const wp = new THREE.Vector3();
+          chairNode.getWorldPosition(wp);
+          this.seatAnchors.set(actorId, {
+            pos: { x: wp.x + inwardOffset.x, y: 0, z: wp.z + inwardOffset.z },
+            yaw,
+          });
+        }
+      }
 
       const realKnife = findNodeByPattern(this.feastProps.root, ['SteelKnife', /knife/i], this.feastProps.nodes);
       if (realKnife) {
@@ -317,14 +357,11 @@ export class Scene1AKritoFeast implements IRailScene {
       this.almirahRoot.add(almirahR.value.root);
     }
 
-    // 4. Real Blender family cast aligned with ChairDad / ChairMom / ChairKreepa & SCENE_1A_SCRIPT
-    const seats: Array<[FarmActorId, Vec3, number]> = [
-      ['dad', { x: -1.55, y: 0, z: 0.0 }, Math.PI * 0.5],
-      ['mom', { x: 0.0, y: 0, z: -1.05 }, 0],
-      ['kreepa', { x: 0.55, y: 0, z: 1.05 }, Math.PI],
-    ];
-    for (const [id, p, yaw] of seats) {
+    // 4. Real Blender family cast aligned directly onto ChairDad / ChairMom / ChairKreepa
+    const seatIds: FarmActorId[] = ['dad', 'mom', 'kreepa'];
+    for (const id of seatIds) {
       if (this.disposed) return;
+      const seat = this.seatAnchors.get(id)!;
       try {
         const a = new CharacterActor(id, this.assets);
         await a.load({ cloneMaterials: true });
@@ -332,8 +369,8 @@ export class Scene1AKritoFeast implements IRailScene {
           a.dispose();
           return;
         }
-        a.group.position.set(p.x, p.y, p.z);
-        a.group.rotation.y = yaw;
+        a.group.position.set(seat.pos.x, seat.pos.y, seat.pos.z);
+        a.group.rotation.y = seat.yaw;
         a.playAnimation('idle_seated');
         this.opaqueGroup.add(a.group);
         this.actors.set(id, a);
@@ -399,7 +436,17 @@ export class Scene1AKritoFeast implements IRailScene {
       }
       const a = this.actors.get(p.actorId as FarmActorId);
       if (a) {
-        a.applyStoryPoseCue(p);
+        const isSeatedPose =
+          p.pose === 'seated_feast' || p.pose === 'twirl_knife' || p.pose === 'tuck_knife_skirt';
+        const seat = this.seatAnchors.get(p.actorId as FarmActorId);
+        if (isSeatedPose && seat) {
+          a.applyStoryPoseCue({ ...p, position: seat.pos });
+        } else {
+          a.applyStoryPoseCue(p);
+          if (p.position) {
+            a.group.position.y = Math.max(0, p.position.y);
+          }
+        }
         if (p.visible !== undefined) a.group.visible = p.visible;
       }
     }
@@ -485,6 +532,19 @@ export class Scene1AKritoFeast implements IRailScene {
     }
   }
 
+  private applyBeamFallTransform(i: number, ease: number): void {
+    const beam = this.beams[i];
+    if (!beam) return;
+    const restX = this.beamRestX[i] ?? 0;
+    const restY = this.beamRestY[i] ?? 3.56;
+    const blocksSide = this.beamBlocksSide[i] ?? (i % 2 === 0 ? -1 : 1);
+    // Snap/shift the falling timber onto its blocked side, leaving a wide open dodge lane opposite
+    beam.scale.x = 1 + (0.52 - 1) * ease;
+    beam.position.x = restX + blocksSide * 0.92 * ease;
+    beam.position.y = restY + (0.34 - restY) * ease;
+    beam.rotation.z = blocksSide * -0.1 * ease;
+  }
+
   applyQaPreset(stateName: string): void {
     if (stateName === 'scene-1a-feast' || stateName === 'scene-1a-knife') {
       this.lanternSway = 0.04;
@@ -494,12 +554,11 @@ export class Scene1AKritoFeast implements IRailScene {
       this.lanternSway = 0.22;
       this.stampedeActive = true;
       this.stampedeGroup.visible = true;
-      // Drop first beam behind/beside and tilt second for dramatic hallway collapse framing
+      // Drop first beam into left lane (leaving wide right lane) for dramatic hallway collapse framing
       if (this.hallwayObstacles[0]) {
         this.hallwayObstacles[0].fallen = true;
         this.beamFallProgress[0] = 1;
-        this.beams[0].position.y = 0.42;
-        this.beams[0].rotation.z = 0.14;
+        this.applyBeamFallTransform(0, 1);
       }
       this.setAlmirahState('upright');
     } else if (stateName === 'scene-1a-almirah' || stateName === 'scene-1a-collapse') {
@@ -509,8 +568,7 @@ export class Scene1AKritoFeast implements IRailScene {
       for (let i = 0; i < this.beams.length; i++) {
         this.hallwayObstacles[i].fallen = true;
         this.beamFallProgress[i] = 1;
-        this.beams[i].position.y = 0.42;
-        this.beams[i].rotation.z = i % 2 === 0 ? 0.14 : -0.14;
+        this.applyBeamFallTransform(i, 1);
       }
       this.setAlmirahState('collapsed_shelter');
     }
@@ -551,10 +609,7 @@ export class Scene1AKritoFeast implements IRailScene {
       if (p > 0 && p < 1) {
         const next = Math.min(1, p + d * 3.4);
         this.beamFallProgress[i] = next;
-        const ease = next * next;
-        const restY = this.beamRestY[i] ?? 3.56;
-        this.beams[i].position.y = restY + (0.42 - restY) * ease;
-        this.beams[i].rotation.z = (i % 2 === 0 ? 0.14 : -0.14) * ease;
+        this.applyBeamFallTransform(i, next * next);
       }
     }
 

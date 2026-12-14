@@ -801,6 +801,74 @@ test('selectGrappleCandidate separates left and right anchors cleanly within ran
   assert.ok(right && right.position.x > 0, 'expected right hook candidate on positive X side');
 });
 
+test('stepHallwaySprint never wedges even when steering directly into a blocked beam lane and always reaches 100%', async () => {
+  const { stepHallwaySprint } = await import('./physics');
+  const obstacles = [
+    { id: 'beam_0', z: -10.5, minX: -1.85, maxX: -0.05, fallen: true },
+    { id: 'beam_1', z: -16.5, minX: 0.05, maxX: 1.85, fallen: true },
+    { id: 'beam_2', z: -20.2, minX: -1.85, maxX: -0.05, fallen: true },
+  ];
 
+  // Worst-case player input: holding W + steering INTO the blocked left wall against beam_0 and beam_2
+  let pos = { x: -0.9, y: 0, z: -2.2 };
+  let vel = { x: 0, y: 0, z: 0 };
+  let stumble = 0;
+  let reached = false;
+  for (let i = 0; i < 400; i++) {
+    const res = stepHallwaySprint({
+      pos,
+      vel,
+      moveForward: 1,
+      moveRight: -0.6,
+      sprintHeld: false,
+      stumbleTimer: stumble,
+      obstacles,
+      halfWidth: 1.85,
+      startZ: -1.6,
+      diveTriggerZ: -21.5,
+      endZ: -23.6,
+      dt: 1 / 60,
+    });
+    pos = res.pos;
+    vel = res.vel;
+    stumble = res.stumbleTimer;
+    if (res.reachedDiveZone) {
+      reached = true;
+      break;
+    }
+  }
+  assert.equal(reached, true, `expected Kreepa to never wedge even while holding W+A, ended at z=${pos.z}`);
+});
 
+test('StoryDirector.skipScene skips Scene 3 intro dialogue into live gameplay_wait with Gas Rig (never victory), while skipping Act I scenes advances to next chapter', async () => {
+  const { EventBus } = await import('../core/EventBus');
+  const { StoryDirector } = await import('../story/StoryDirector');
 
+  const bus = new EventBus();
+  const story = new StoryDirector(bus);
+  const completed: Array<{ chapterId: string; nextChapterId: string | null }> = [];
+  story.onSceneComplete((ev) => {
+    completed.push({ chapterId: ev.chapterId, nextChapterId: ev.nextChapterId });
+  });
+
+  // 1. Scene 3: skipping intro dialogue enters playable Phase 3.1 (gameplay_wait, not complete!)
+  story.loadChapter('scene_3_garrison_yard', { autoStart: true });
+  assert.equal(story.getMode(), 'dialogue');
+  assert.equal(story.isBlockingGameplay(), true);
+
+  story.skipScene();
+  const s3Snap = story.getSnapshot();
+  assert.equal(s3Snap.mode, 'gameplay_wait', 'expected Scene 3 skipScene to enter playable gameplay_wait');
+  assert.equal(s3Snap.isBlockingGameplay, false, 'expected Scene 3 skipScene to unblock player controls');
+  assert.equal(s3Snap.flags.hasGasRig, true, 'expected Scene 3 skipScene to equip Gas Rig for Phase 3.1');
+  assert.equal(completed.length, 0, 'expected Scene 3 skipScene NOT to complete chapter / trigger victory');
+
+  // 2. Scene 1A: skipping purely narrative scene advances cleanly to Scene 1B
+  story.loadChapter('scene_1a_krito_feast', { autoStart: true });
+  story.skipScene();
+  assert.equal(completed.length, 1);
+  assert.equal(completed[0].chapterId, 'scene_1a_krito_feast');
+  assert.equal(completed[0].nextChapterId, 'scene_1b_railway_rubble');
+
+  story.dispose();
+});

@@ -358,6 +358,7 @@ export class PlayerController {
         moveForward: Math.max(0.18, ctx.input.moveForward), // gentle urgency momentum forward
         moveRight: ctx.input.moveRight,
         sprintHeld: ctx.input.boostHeld,
+        jumpPressed: ctx.input.jumpPressed,
         stumbleTimer: this.hallwayStumbleTimer,
         obstacles: ctx.hallwayObstacles ?? [],
         halfWidth: 1.85,
@@ -376,8 +377,16 @@ export class PlayerController {
       feedback.hallwayProgress = res.progress;
 
       if (res.hitBeamId) {
-        this.bus.emit('feel:shake', { trauma: 0.42 });
+        this.bus.emit('feel:shake', { trauma: 0.48 });
+        this.bus.emit('feel:fovPunch', { degrees: 4.5 });
+        this.bus.emit('story:vfxCue', {
+          cue: 'wood_splinter',
+          position: { x: this.pos.x, y: this.pos.y + 0.55, z: this.pos.z - 0.35 },
+          intensity: 1.0,
+        });
         this.actor.playAnimation('hurt', 0.08);
+      } else if (this.pos.y > 0.14) {
+        this.actor.playAnimation('air_glide', 0.08);
       } else {
         this.actor.playAnimation(res.speed > 1.2 ? 'run' : 'idle', 0.12);
       }

@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { SeededRng } from '../core/SeededRng';
+import { enhanceCharacterMaterial } from '../shaders/CharacterMaterialEnhancer';
+import { enhanceIndustrialMaterial } from '../shaders/IndustrialMetalEnhancer';
 
 export type SurfaceTextureKey =
   | 'canyon_rock'
@@ -653,6 +655,22 @@ export class MaterialLibrary {
         envMapIntensity: 1.0,
       }),
     );
+
+    // Apply Unreal-grade procedural micro-detail, anisotropic brass, wet iron, cloth sheen, and organic hide
+    enhanceIndustrialMaterial(this.materials.get('farmhouseWood')!, 'timber', { bounceColor: '#e8964c' });
+    enhanceIndustrialMaterial(this.materials.get('darkTimber')!, 'timber', { bounceColor: '#d48244' });
+    enhanceIndustrialMaterial(this.materials.get('armoredSteel')!, 'wet_iron', { wetness: 0.95 });
+    enhanceIndustrialMaterial(this.materials.get('rivetedBrass')!, 'brass', { bounceColor: '#e6a250' });
+    enhanceIndustrialMaterial(this.materials.get('temperedBladeSteel')!, 'wet_iron', { wetness: 0.7, detailStrength: 0.75 });
+    enhanceIndustrialMaterial(this.materials.get('supplyBrass')!, 'brass', { bounceColor: '#e6a250' });
+    enhanceIndustrialMaterial(this.materials.get('ironChains')!, 'wet_iron', { wetness: 0.85 });
+    enhanceIndustrialMaterial(this.materials.get('canyonRock')!, 'stone', { wetness: 0.65 });
+    enhanceIndustrialMaterial(this.materials.get('garrisonStone')!, 'stone', { wetness: 0.75 });
+    enhanceIndustrialMaterial(this.materials.get('ashRubble')!, 'stone', { wetness: 0.45 });
+    enhanceCharacterMaterial(this.materials.get('frontierCloth')!, 'cloth');
+    enhanceCharacterMaterial(this.materials.get('militaryGreatcoat')!, 'cloth');
+    enhanceCharacterMaterial(this.materials.get('leatherHarness')!, 'leather');
+    enhanceCharacterMaterial(this.materials.get('monsterHide')!, 'titan_hide');
   }
 
   getTexture(key: SurfaceTextureKey): THREE.Texture {

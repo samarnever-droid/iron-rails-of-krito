@@ -232,6 +232,10 @@ export class GameplayManager {
       this.bus.on('ui:returnTitle', () => {
         void this.enterTitleScreen();
       }),
+      this.bus.on('ui:skipCutscene', () => {
+        this.syncModeFromStory();
+        this.emitHudSnapshot();
+      }),
       this.bus.on('combat:playerHurt', ({ cause }) => {
         this.damageFlash = 0.85;
         this.lastCauseOfDefeat = cause;
@@ -508,6 +512,10 @@ export class GameplayManager {
 
     if (snap.qte && snap.qte.active) {
       this.player.setMode('cutscene');
+      if (this.chapterId === 'scene_1a_krito_feast' && this.player.actor.group.parent) {
+        // Prevent duplicate Kreepa mesh during almirah_dive / knife_hide QTEs
+        this.player.actor.group.parent.remove(this.player.actor.group);
+      }
       this.setPhase('qte');
       return;
     }
@@ -526,7 +534,13 @@ export class GameplayManager {
     this.setPhase('playing');
     this.cameraDirector.setMode('action');
     if (this.activeScene instanceof Scene3GarrisonYard && !this.activeScene.rigClaimed) {
-      this.player.setMode('garrison_unarmed');
+      if (this.player.hasGasRig || snap.flags.hasGasRig) {
+        this.activeScene.claimGasRig();
+        this.player.setEquipment(true, this.player.hasBlades || snap.flags.hasBlades);
+        this.player.setMode('gas_rig_combat');
+      } else {
+        this.player.setMode('garrison_unarmed');
+      }
     } else {
       this.player.setMode('gas_rig_combat');
     }
@@ -1235,8 +1249,8 @@ export class GameplayManager {
       return [
         {
           id: 'hallway_run',
-          label: 'Sprint down collapsing hallway & dodge beams',
-          keyHint: 'WASD+SHIFT',
+          label: 'Sprint down collapsing hallway & dodge or vault beams',
+          keyHint: 'WASD+SHIFT+SPACE',
           completed: this.player.pos.z <= -21.5,
           progressText: `${Math.max(0, Math.round(21.5 + this.player.pos.z))}m`,
         },
@@ -1418,6 +1432,14 @@ export class GameplayManager {
             .map((r) => toRadar(r.position.x, r.position.z))
         : [];
 
+    const isStoryOnly = this.chapterCfg.isStoryScene;
+    const cleanSubObjective =
+      storySnap.subObjectiveText &&
+      storySnap.subObjectiveText.trim().length > 0 &&
+      !/^[-\u2014\s]+$/.test(storySnap.subObjectiveText)
+        ? storySnap.subObjectiveText.trim()
+        : null;
+
     return {
       phase: this.phase,
       chapterId: this.chapterId,
@@ -1425,55 +1447,56 @@ export class GameplayManager {
       chapterTitle: this.chapterCfg.title,
       sceneBanner: storySnap.banner,
       objectiveText: storySnap.objectiveText || this.chapterCfg.objectiveLabel,
-      subObjectiveText: storySnap.subObjectiveText,
-      isStoryScene: this.chapterCfg.isStoryScene,
-      hasGasRig: this.player.hasGasRig,
-      hasBlades: this.player.hasBlades,
+      subObjectiveText: cleanSubObjective,
+      isStoryScene: isStoryOnly,
+      hasGasRig: isStoryOnly ? false : this.player.hasGasRig,
+      hasBlades: isStoryOnly ? false : this.player.hasBlades,
       hasHiddenKnife: this.player.hasHiddenKnife,
-      kills: this.kills,
-      totalTargets: this.totalTargets,
+      kills: isStoryOnly ? 0 : this.kills,
+      totalTargets: isStoryOnly ? 0 : this.totalTargets,
       waveNumber: this.waveNumber,
-      relicsFound: this.relicsFound,
-      totalRelics: this.totalRelics,
+      relicsFound: isStoryOnly ? 0 : this.relicsFound,
+      totalRelics: isStoryOnly ? 0 : this.totalRelics,
       hunterRankTitle: hunterRank.title,
       hunterXp: this.save.hunterXp,
       hp: Math.round(this.player.hp),
       maxHp: this.player.stats.maxHp,
-      gas: Math.round(this.player.gas),
+      gas: isStoryOnly ? 0 : Math.round(this.player.gas),
       maxGas: this.player.stats.maxGas,
-      bladeDurability: Math.round(this.player.bladeDurability),
+      bladeDurability: isStoryOnly ? 0 : Math.round(this.player.bladeDurability),
       maxBladeDurability: this.player.stats.maxBladeDurability,
-      spareBlades: this.player.spareBlades,
+      spareBlades: isStoryOnly ? 0 : this.player.spareBlades,
       maxSpareBlades: this.player.stats.maxSpareBlades,
-      speedMs: Math.round(this.player.speedMs * 10) / 10,
-      altitude: Math.max(0, Math.round(this.player.pos.y * 10) / 10),
-      wallStanding: this.player.wallStanding,
-      score: this.score,
-      combo: this.combo,
-      comboTimer: this.comboTimer,
+      speedMs: isStoryOnly && this.player.mode !== 'hallway_sprint' ? 0 : Math.round(this.player.speedMs * 10) / 10,
+      altitude: isStoryOnly ? 0 : Math.max(0, Math.round(this.player.pos.y * 10) / 10),
+      wallStanding: isStoryOnly ? false : this.player.wallStanding,
+      score: isStoryOnly ? 0 : this.score,
+      combo: isStoryOnly ? 0 : this.combo,
+      comboTimer: isStoryOnly ? 0 : this.comboTimer,
       elapsedSeconds: Math.round(this.elapsedRunSec * 10) / 10,
       activeSpell: this.player.activeSpell,
       unlockedSpells: this.save.unlockedSpells,
-      spellCooldown: Math.round(this.player.spellCooldown * 10) / 10,
-      artilleryCharge: Math.round(this.player.artilleryCharge),
-      artilleryReady: this.player.artilleryCharge >= 100,
-      overdriveActive: this.player.overdriveActive,
-      overdriveTimeLeft: this.player.overdriveActive
-        ? this.player.overdriveTimer / this.player.overdriveMaxSec
-        : 0,
-      leftHookActive: this.player.leftHook.active,
-      rightHookActive: this.player.rightHook.active,
-      leftCandidate,
-      rightCandidate,
-      grappleLock,
-      napeTarget,
-      bossHpRatio: activeBoss ? activeBoss.hp / Math.max(1, activeBoss.maxHp) : null,
-      bossName: activeBoss ? activeBoss.displayName : null,
-      nearSupply: this.player.nearSupply,
+      spellCooldown: isStoryOnly ? 0 : Math.round(this.player.spellCooldown * 10) / 10,
+      artilleryCharge: isStoryOnly ? 0 : Math.round(this.player.artilleryCharge),
+      artilleryReady: isStoryOnly ? false : this.player.artilleryCharge >= 100,
+      overdriveActive: isStoryOnly ? false : this.player.overdriveActive,
+      overdriveTimeLeft:
+        !isStoryOnly && this.player.overdriveActive
+          ? this.player.overdriveTimer / this.player.overdriveMaxSec
+          : 0,
+      leftHookActive: isStoryOnly ? false : this.player.leftHook.active,
+      rightHookActive: isStoryOnly ? false : this.player.rightHook.active,
+      leftCandidate: isStoryOnly ? null : leftCandidate,
+      rightCandidate: isStoryOnly ? null : rightCandidate,
+      grappleLock: isStoryOnly ? null : grappleLock,
+      napeTarget: isStoryOnly ? null : napeTarget,
+      bossHpRatio: !isStoryOnly && activeBoss ? activeBoss.hp / Math.max(1, activeBoss.maxHp) : null,
+      bossName: !isStoryOnly && activeBoss ? activeBoss.displayName : null,
+      nearSupply: isStoryOnly ? false : this.player.nearSupply,
       pointerLocked: this.input.isPointerLocked(),
-      lockedOn: lockedTitan !== null,
-      slingActive: this.player.slingActive,
-      strikeRing: this.player.strikeRing,
+      lockedOn: isStoryOnly ? false : lockedTitan !== null,
+      slingActive: isStoryOnly ? false : this.player.slingActive,
+      strikeRing: isStoryOnly ? null : this.player.strikeRing,
       dialogue: storySnap.dialogue,
       qte: storySnap.qte,
       damageFlash: this.damageFlash,
@@ -1485,10 +1508,10 @@ export class GameplayManager {
       callout: this.callout
         ? { text: this.callout.text, tier: this.callout.tier, id: this.callout.id }
         : null,
-      worldPopups,
+      worldPopups: isStoryOnly ? [] : worldPopups,
       objectiveSteps: this.buildObjectiveSteps(),
-      titanRadar,
-      relicRadar,
+      titanRadar: isStoryOnly ? [] : titanRadar,
+      relicRadar: isStoryOnly ? [] : relicRadar,
     };
   }
 

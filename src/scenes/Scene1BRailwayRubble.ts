@@ -190,12 +190,12 @@ export class Scene1BRailwayRubble implements IRailScene {
     if (ruinsR.status === 'fulfilled') {
       this.ruins = ruinsR.value;
       this.ruins.root.position.set(0, 0, 0);
-      // Flatten the central ash mound slightly so Ahil & Soldier 1 stand cleanly on flat ground without knee clipping,
+      // Flatten the central ash mound cleanly so Kreepa, Soldier 1, Ahil & General stand on level ground with zero clipping,
       // and soften any overly bright flat ember plane beneath Soldier 1's chains.
       const ashMound = findNodeByPattern(this.ruins.root, ['AshMoundAlmirahSite', /ash.*mound/i], this.ruins.nodes);
       if (ashMound) {
-        ashMound.scale.y = 0.22;
-        ashMound.position.y = -0.04;
+        ashMound.scale.y = 0.16;
+        ashMound.position.y = -0.05;
         ashMound.traverse((obj) => {
           const mesh = obj as THREE.Mesh;
           if (!mesh.isMesh) return;
@@ -328,7 +328,10 @@ export class Scene1BRailwayRubble implements IRailScene {
       if (p.actorId === 'railway_cannon') continue;
       const a = this.actors.get(p.actorId as RubbleActorId);
       if (a) {
-        a.applyStoryPoseCue(p);
+        const groundedCue = p.position
+          ? { ...p, position: { x: p.position.x, y: Math.max(0, p.position.y), z: p.position.z } }
+          : p;
+        a.applyStoryPoseCue(groundedCue);
         if (p.visible !== undefined) a.group.visible = p.visible;
       }
     }

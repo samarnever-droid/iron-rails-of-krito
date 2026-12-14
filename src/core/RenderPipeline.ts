@@ -1,11 +1,20 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import type { QualityTier, Vec3 } from '../game/types';
+import {
+  COLOR_LAYERS,
+  DEFAULT_COLOR_LAYER,
+  getColorLayerById,
+  type ColorLayerConfig,
+} from '../shaders/colorLayers';
+import {
+  applyColorLayerToUnrealPostPass,
+  createUnrealPostPass,
+} from '../shaders/UnrealPostPass';
 import type { EventBus, GameEventMap } from './EventBus';
 import { detectGpuProfile, type GpuProfile } from './QualityDiagnostics';
 
@@ -70,11 +79,11 @@ export const IronRailsImpactPostShader = {
     uBubbleRadius: { value: 0.28 },
     uBlackHoleMass: { value: 0 },
     uBlackHoleRadius: { value: 0.14 },
-    // Cinematic finishing controls
-    uVignetteStrength: { value: 0.28 },
+    // Cinematic finishing controls (base vignette & grain are now owned by UnrealPostPass)
+    uVignetteStrength: { value: 0 },
     uSpeedVignette: { value: 0 },
     uDamageTint: { value: 0 },
-    uGrainStrength: { value: 0.022 },
+    uGrainStrength: { value: 0 },
     uLetterbox: { value: 0 },
   },
   vertexShader: /* glsl */ `
@@ -295,13 +304,14 @@ function resolvePresetConfig(preset: QualityPreset, isWebGL2: boolean, isSoftwar
       tier: 'low',
       preset: 'low',
       dprCap: isSoftware ? 1.0 : 1.25,
-      useComposer: false,
+      // Always keep EffectComposer enabled so UnrealPostPass + ColorLayer grading run on SwiftShader & low tier!
+      useComposer: true,
       msaaSamples: 0,
       useDepthPrepass: false,
       useBloom: false,
-      bloomStrength: 0,
-      bloomRadius: 0.24,
-      bloomThreshold: 1.08,
+      bloomStrength: 0.34,
+      bloomRadius: 0.28,
+      bloomThreshold: 1.04,
       shadowMapSize: 1024,
       envIntensityMultiplier: 0.9,
     };
@@ -311,13 +321,13 @@ function resolvePresetConfig(preset: QualityPreset, isWebGL2: boolean, isSoftwar
       tier: 'mid',
       preset: 'mid',
       dprCap: isSoftware ? 1.0 : 1.5,
-      useComposer: !isSoftware,
+      useComposer: true,
       msaaSamples: 0,
       useDepthPrepass: false,
       useBloom: !isSoftware,
-      bloomStrength: 0.30,
-      bloomRadius: 0.26,
-      bloomThreshold: 1.06,
+      bloomStrength: 0.32,
+      bloomRadius: 0.28,
+      bloomThreshold: 1.04,
       shadowMapSize: 1024,
       envIntensityMultiplier: 0.95,
     };
@@ -327,13 +337,13 @@ function resolvePresetConfig(preset: QualityPreset, isWebGL2: boolean, isSoftwar
       tier: 'high',
       preset: 'ultra',
       dprCap: isSoftware ? 1.0 : 2.0,
-      useComposer: !isSoftware,
+      useComposer: true,
       msaaSamples: isWebGL2 && !isSoftware ? 4 : 0,
       useDepthPrepass: isWebGL2 && !isSoftware,
       useBloom: !isSoftware,
       bloomStrength: 0.38,
-      bloomRadius: 0.30,
-      bloomThreshold: 1.05,
+      bloomRadius: 0.32,
+      bloomThreshold: 1.02,
       shadowMapSize: isSoftware ? 1024 : 2048,
       envIntensityMultiplier: 1.08,
     };
@@ -343,24 +353,26 @@ function resolvePresetConfig(preset: QualityPreset, isWebGL2: boolean, isSoftwar
     tier: 'high',
     preset: 'high',
     dprCap: isSoftware ? 1.0 : 2.0,
-    useComposer: !isSoftware,
+    useComposer: true,
     msaaSamples: isWebGL2 && !isSoftware ? 4 : 0,
     useDepthPrepass: isWebGL2 && !isSoftware,
     useBloom: !isSoftware,
-    bloomStrength: 0.34,
-    bloomRadius: 0.28,
-    bloomThreshold: 1.06,
+    bloomStrength: 0.36,
+    bloomRadius: 0.30,
+    bloomThreshold: 1.02,
     shadowMapSize: isSoftware ? 1024 : 2048,
     envIntensityMultiplier: 1.0,
   };
 }
 
 /**
- * Production 2-pass AAA Three.js RenderPipeline:
- * - ACESFilmicToneMapping + RoomEnvironment PMREM IBL
- * - Explicit opaqueGroup vs vfxRootGroup split for DepthTexture pre-pass (zero feedback loops!)
- * - HalfFloatType MSAA EffectComposer -> RenderPass -> UnrealBloomPass (>=1.06) -> OutputPass -> ImpactPostPass
- * - Graceful Software WebGL detection & dynamic quality presets (low / mid / medium / high / ultra)
+ * Production Unreal Engine 5-grade Three.js RenderPipeline:
+ * - RoomEnvironment PMREM IBL + explicit opaqueGroup vs vfxRootGroup DepthTexture pre-pass
+ * - HalfFloatType EffectComposer (with SwiftShader fallback safety) -> RenderPass ->
+ *   optional UnrealBloomPass -> UnrealPostPass (ACES/AgX/PBR Neutral + 3-way CDL + Split Toning +
+ *   Physical Tinted Bloom + Aerial Perspective + Clarity + Vignette + Film Grain) -> ImpactPostPass
+ * - renderer.toneMapping = THREE.NoToneMapping when UnrealPostPass owns final display transform
+ *   (ZERO double tone-mapping and ZERO double sRGB encoding!)
  */
 export class RenderPipeline {
   readonly renderer: THREE.WebGLRenderer;
@@ -377,10 +389,15 @@ export class RenderPipeline {
   private composer: EffectComposer | null = null;
   private renderPass: RenderPass | null = null;
   private bloomPass: UnrealBloomPass | null = null;
-  private outputPass: OutputPass | null = null;
+  private unrealPostPass: ShaderPass | null = null;
   private impactPass: ShaderPass | null = null;
 
   private config: QualityPresetConfig;
+  private activeColorLayer: ColorLayerConfig;
+  private baseFogColor = new THREE.Color('#241c1a');
+  private baseFogDensity = 0.011;
+  private sceneExposure = 1.02;
+
   private width = 1280;
   private height = 720;
   private elapsed = 0;
@@ -393,6 +410,7 @@ export class RenderPipeline {
   constructor(options: RenderPipelineOptions) {
     this.scene = options.scene;
     this.camera = options.camera;
+    this.activeColorLayer = { ...getColorLayerById(DEFAULT_COLOR_LAYER) };
 
     this.renderer = new THREE.WebGLRenderer({
       canvas: options.canvas,
@@ -403,8 +421,9 @@ export class RenderPipeline {
     });
 
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.02;
+    // UnrealPostPass owns final filmic display transform (ACES/AgX/PBR Neutral) + sRGB OETF
+    this.renderer.toneMapping = THREE.NoToneMapping;
+    this.renderer.toneMappingExposure = 1.0;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
 
@@ -469,6 +488,14 @@ export class RenderPipeline {
     pmrem.dispose();
   }
 
+  private supportsHalfFloatRenderTarget(): boolean {
+    if (!this.gpuProfile.isWebGL2) return false;
+    const gl = this.renderer.getContext();
+    return Boolean(
+      gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'),
+    );
+  }
+
   bindEvents(bus: EventBus<GameEventMap>): void {
     this.unbindEvents();
     this.unsubs.push(
@@ -501,13 +528,130 @@ export class RenderPipeline {
     return this.impactPass;
   }
 
+  getUnrealPostPass(): ShaderPass | null {
+    return this.unrealPostPass;
+  }
+
   getDepthTexture(): THREE.DepthTexture | null {
     return this.depthUniforms.tDepth.value;
   }
 
+  /**
+   * Switches or live-patches the active Unreal cinematic color layer.
+   * Accepts a preset ID from COLOR_LAYERS or a partial ColorLayerConfig override.
+   */
+  setColorLayer(idOrConfig: string | Partial<ColorLayerConfig>): ColorLayerConfig {
+    let next: ColorLayerConfig;
+    if (typeof idOrConfig === 'string') {
+      next = { ...getColorLayerById(idOrConfig) };
+    } else {
+      const base = idOrConfig.id ? getColorLayerById(idOrConfig.id) : this.activeColorLayer;
+      next = {
+        ...base,
+        ...idOrConfig,
+        lift: idOrConfig.lift ? [...idOrConfig.lift] : [...base.lift],
+        gamma: idOrConfig.gamma ? [...idOrConfig.gamma] : [...base.gamma],
+        gain: idOrConfig.gain ? [...idOrConfig.gain] : [...base.gain],
+        shadowTint: idOrConfig.shadowTint ? [...idOrConfig.shadowTint] : [...base.shadowTint],
+        highlightTint: idOrConfig.highlightTint
+          ? [...idOrConfig.highlightTint]
+          : [...base.highlightTint],
+        bloomTint: idOrConfig.bloomTint ? [...idOrConfig.bloomTint] : [...base.bloomTint],
+        fogColorTint: idOrConfig.fogColorTint
+          ? [...idOrConfig.fogColorTint]
+          : [...base.fogColorTint],
+      };
+    }
+
+    this.activeColorLayer = next;
+    this.syncColorLayerUniforms();
+    this.applyFogWithColorLayer();
+    return this.getColorLayer();
+  }
+
+  getColorLayer(): ColorLayerConfig {
+    const c = this.activeColorLayer;
+    return {
+      ...c,
+      lift: [...c.lift],
+      gamma: [...c.gamma],
+      gain: [...c.gain],
+      shadowTint: [...c.shadowTint],
+      highlightTint: [...c.highlightTint],
+      bloomTint: [...c.bloomTint],
+      fogColorTint: [...c.fogColorTint],
+    };
+  }
+
+  listColorLayers(): ColorLayerConfig[] {
+    return COLOR_LAYERS.map((layer) => ({
+      ...layer,
+      lift: [...layer.lift],
+      gamma: [...layer.gamma],
+      gain: [...layer.gain],
+      shadowTint: [...layer.shadowTint],
+      highlightTint: [...layer.highlightTint],
+      bloomTint: [...layer.bloomTint],
+      fogColorTint: [...layer.fogColorTint],
+    }));
+  }
+
+  /**
+   * Stores the active scene's untinted base fog color & density so ColorLayerConfig
+   * fogColorTint and fogDensityScale modulate cleanly without accumulating drift.
+   */
+  syncBaseFog(colorHex: THREE.ColorRepresentation, density: number): void {
+    this.baseFogColor.set(colorHex);
+    this.baseFogDensity = Math.max(0, density);
+    this.applyFogWithColorLayer();
+  }
+
+  private applyFogWithColorLayer(): void {
+    const [tr, tg, tb] = this.activeColorLayer.fogColorTint;
+    const tinted = this.baseFogColor.clone();
+    tinted.r = Math.min(1, Math.max(0, tinted.r * tr));
+    tinted.g = Math.min(1, Math.max(0, tinted.g * tg));
+    tinted.b = Math.min(1, Math.max(0, tinted.b * tb));
+
+    const scaledDensity = Math.max(0, this.baseFogDensity * this.activeColorLayer.fogDensityScale);
+    if (this.scene.fog instanceof THREE.FogExp2) {
+      this.scene.fog.color.copy(tinted);
+      this.scene.fog.density = scaledDensity;
+    } else if (scaledDensity > 0) {
+      this.scene.fog = new THREE.FogExp2(tinted.getHex(), scaledDensity);
+    }
+    this.scene.background = tinted;
+
+    if (this.unrealPostPass) {
+      (this.unrealPostPass.uniforms.uFogColor.value as THREE.Color).copy(this.baseFogColor);
+    }
+  }
+
+  private syncColorLayerUniforms(): void {
+    const layer = this.activeColorLayer;
+    if (this.bloomPass) {
+      this.bloomPass.strength = layer.bloomStrength;
+      this.bloomPass.threshold = layer.bloomThreshold;
+      this.bloomPass.radius = layer.bloomRadius;
+    }
+    if (this.unrealPostPass) {
+      applyColorLayerToUnrealPostPass(this.unrealPostPass, layer);
+      this.unrealPostPass.uniforms.uSceneExposure.value = this.sceneExposure;
+      // When hardware UnrealBloomPass is active, use inline halo lightly for tinting;
+      // on SwiftShader / low tier, inline soft-knee halo carries full tinted bloom.
+      this.unrealPostPass.uniforms.uInlineBloomScale.value = this.bloomPass ? 0.28 : 0.85;
+    }
+  }
+
   setExposure(exposure: number): void {
     if (!Number.isFinite(exposure)) return;
-    this.renderer.toneMappingExposure = Math.max(0.4, Math.min(2.2, exposure));
+    this.sceneExposure = Math.max(0.4, Math.min(2.2, exposure));
+    if (this.unrealPostPass && this.config.useComposer) {
+      this.unrealPostPass.uniforms.uSceneExposure.value = this.sceneExposure;
+      this.renderer.toneMappingExposure = 1.0;
+    } else {
+      this.renderer.toneMappingExposure = this.sceneExposure;
+    }
   }
 
   setEnvironmentIntensity(intensity: number): void {
@@ -614,6 +758,9 @@ export class RenderPipeline {
     if (this.bloomPass) {
       this.bloomPass.resolution.set(w, h);
     }
+    if (this.unrealPostPass) {
+      (this.unrealPostPass.uniforms.uResolution.value as THREE.Vector2).set(bufferW, bufferH);
+    }
     if (this.impactPass) {
       this.impactPass.uniforms.uAspect.value = w / h;
     }
@@ -640,12 +787,15 @@ export class RenderPipeline {
       this.bloomPass.dispose();
       this.bloomPass = null;
     }
+    if (this.unrealPostPass) {
+      this.unrealPostPass.dispose();
+      this.unrealPostPass = null;
+    }
     if (this.impactPass) {
       this.impactPass.dispose();
       this.impactPass = null;
     }
     this.renderPass = null;
-    this.outputPass = null;
   }
 
   private rebuildTargetsAndComposer(): void {
@@ -684,12 +834,21 @@ export class RenderPipeline {
     }
 
     if (!this.config.useComposer) {
+      this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      this.renderer.toneMappingExposure = this.sceneExposure;
       return;
     }
 
-    // Explicit HalfFloatType MSAA render target preserves HDR (>1.0) emissives for selective bloom
+    // UnrealPostPass owns final filmic display transform — prevent double tone-mapping!
+    this.renderer.toneMapping = THREE.NoToneMapping;
+    this.renderer.toneMappingExposure = 1.0;
+
+    // Prefer HalfFloatType HDR render target whenever supported (including WebGL2 SwiftShader!)
+    const rtType = this.supportsHalfFloatRenderTarget()
+      ? THREE.HalfFloatType
+      : THREE.UnsignedByteType;
     this.hdrTarget = new THREE.WebGLRenderTarget(bufferW, bufferH, {
-      type: THREE.HalfFloatType,
+      type: rtType,
       samples: this.config.msaaSamples,
     });
     this.composer = new EffectComposer(this.renderer, this.hdrTarget);
@@ -702,19 +861,27 @@ export class RenderPipeline {
     if (this.config.useBloom) {
       this.bloomPass = new UnrealBloomPass(
         new THREE.Vector2(this.width, this.height),
-        this.config.bloomStrength,
-        this.config.bloomRadius,
-        this.config.bloomThreshold,
+        this.activeColorLayer.bloomStrength,
+        this.activeColorLayer.bloomRadius,
+        this.activeColorLayer.bloomThreshold,
       );
       this.composer.addPass(this.bloomPass);
     }
 
-    this.outputPass = new OutputPass();
-    this.composer.addPass(this.outputPass);
+    this.unrealPostPass = createUnrealPostPass(this.activeColorLayer);
+    this.unrealPostPass.uniforms.tDepth = this.depthUniforms.tDepth;
+    this.unrealPostPass.uniforms.uHasDepth = this.depthUniforms.uHasDepth;
+    this.unrealPostPass.uniforms.uCameraNear = this.depthUniforms.uCameraNear;
+    this.unrealPostPass.uniforms.uCameraFar = this.depthUniforms.uCameraFar;
+    (this.unrealPostPass.uniforms.uResolution.value as THREE.Vector2).set(bufferW, bufferH);
+    this.composer.addPass(this.unrealPostPass);
 
     this.impactPass = new ShaderPass(IronRailsImpactPostShader);
     this.impactPass.uniforms.uAspect.value = this.width / this.height;
     this.composer.addPass(this.impactPass);
+
+    this.syncColorLayerUniforms();
+    this.applyFogWithColorLayer();
   }
 
   private updateImpactAnimation(dt: number): void {
@@ -812,11 +979,26 @@ export class RenderPipeline {
     }
   }
 
+  private syncImpactPassEnabled(): void {
+    if (!this.impactPass) return;
+    const u = this.impactPass.uniforms;
+    const active =
+      this.activeImpact !== null ||
+      (u.uVignetteStrength.value as number) > 0.001 ||
+      (u.uSpeedVignette.value as number) > 0.001 ||
+      (u.uDamageTint.value as number) > 0.001 ||
+      (u.uGrainStrength.value as number) > 0.0005 ||
+      (u.uLetterbox.value as number) > 0.001 ||
+      (u.uImpactFrame.value as number) > 0.001 ||
+      (u.uShockwaveStrength.value as number) > 0.001 ||
+      (u.uHeatHaze.value as number) > 0.001;
+    this.impactPass.enabled = active;
+  }
+
   /**
    * Renders the full frame:
    * 1) Optional opaque depth pre-pass (vfxRootGroup hidden -> ZERO WebGL2 feedback loops!)
-   * 2) HalfFloatType MSAA composer (Render -> Selective Bloom -> Output -> ImpactPost)
-   *    OR direct renderer.render() on Low / Software GL fallback tier.
+   * 2) HalfFloatType EffectComposer (Render -> optional Bloom -> UnrealPostPass -> conditional ImpactPostPass)
    */
   render(dt = 0.016): void {
     if (this.disposed) return;
@@ -836,7 +1018,11 @@ export class RenderPipeline {
     }
 
     if (this.composer && this.config.useComposer) {
+      if (this.unrealPostPass) {
+        this.unrealPostPass.uniforms.uTime.value = this.elapsed;
+      }
       this.updateImpactAnimation(dt);
+      this.syncImpactPassEnabled();
       this.composer.render();
     } else {
       this.renderer.render(this.scene, this.camera);

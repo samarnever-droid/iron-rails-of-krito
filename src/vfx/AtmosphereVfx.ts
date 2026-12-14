@@ -1,6 +1,10 @@
 import * as THREE from 'three';
 import type { ChapterId, QualityTier, SceneEnvironmentId, Vec3 } from '../game/types';
 import {
+  createHeatHazePlumeMaterial,
+  createVolumetricGodRayMaterial,
+} from '../shaders/VolumetricAtmosphere';
+import {
   bindDepthUniforms,
   clamp01,
   createInstancedGlintMaterial,
@@ -129,57 +133,16 @@ function createLanternHaloMaterial(
 }
 
 function createVolumetricShaftMaterial(
-  atlas: VfxTextureAtlas,
+  _atlas: VfxTextureAtlas,
   depthShared?: DepthSharedUniforms | null,
 ): THREE.ShaderMaterial {
-  return new THREE.ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-    blending: THREE.AdditiveBlending,
-    uniforms: {
-      ...makeDepthUniforms(depthShared),
-      uNoise: { value: atlas.noise },
-      uTime: { value: 0 },
-      uIntensity: { value: 0.35 },
-      uColorAmber: { value: COL_LANTERN_AMBER.clone() },
-    },
-    vertexShader: /* glsl */ `
-      varying vec2 vUv;
-      varying vec3 vNormalW;
-      varying vec3 vViewDir;
-      void main() {
-        vUv = uv;
-        vec4 wp = modelMatrix * vec4(position, 1.0);
-        vNormalW = normalize(mat3(modelMatrix) * normal + vec3(1e-5));
-        vViewDir = normalize(cameraPosition - wp.xyz + vec3(1e-5));
-        gl_Position = projectionMatrix * viewMatrix * wp;
-      }
-    `,
-    fragmentShader: /* glsl */ `
-      ${DEPTH_FADE_GLSL}
-      uniform sampler2D uNoise;
-      uniform float uTime;
-      uniform float uIntensity;
-      uniform vec3 uColorAmber;
-      varying vec2 vUv;
-      varying vec3 vNormalW;
-      varying vec3 vViewDir;
-
-      void main() {
-        if (uIntensity <= 0.002) discard;
-        float ndotv = clamp(abs(dot(normalize(vNormalW + vec3(1e-5)), normalize(vViewDir + vec3(1e-5)))), 0.0, 1.0);
-        float softCone = pow(max(0.0001, ndotv), 1.45);
-        float topDown = smoothstep(0.0, 0.14, vUv.y) * (1.0 - smoothstep(0.55, 1.0, vUv.y));
-        float dustNoise = 0.72 + 0.28 * texture2D(uNoise, vec2(vUv.x * 2.0 + uTime * 0.04, vUv.y * 1.5 - uTime * 0.06)).r;
-        float softDepth = smoothstep(0.0, 0.85, getSceneDepthDiff());
-
-        float alpha = clamp(softCone * topDown * dustNoise * softDepth * uIntensity, 0.0, 0.45);
-        if (alpha < 0.006) discard;
-        vec3 col = clamp(uColorAmber * (0.85 + 0.35 * (1.0 - vUv.y)), vec3(0.0), vec3(2.4));
-        gl_FragColor = vec4(col, alpha);
-      }
-    `,
+  return createVolumetricGodRayMaterial({
+    colorTop: '#ffd690',
+    colorBottom: '#e88b44',
+    intensity: 0.34,
+    dustScale: 2.8,
+    scrollSpeed: 0.14,
+    depthShared,
   });
 }
 
@@ -230,6 +193,13 @@ export class AtmosphereVfx {
   private readonly shaftGeo: THREE.BufferGeometry;
   private readonly shaftMat: THREE.ShaderMaterial;
   private readonly shaftMesh: THREE.Mesh;
+
+  // Dramatic angled twilight / window volumetric god-ray shaft + rising thermal heat-haze plume
+  private readonly sunShaftGeo: THREE.BufferGeometry;
+  private readonly sunShaftMat: THREE.ShaderMaterial;
+  private readonly sunShaftMesh: THREE.Mesh;
+  private readonly heatHazeMat: THREE.ShaderMaterial;
+  private readonly heatHazeMesh: THREE.Mesh;
 
   // Unified InstancedMesh for golden dust motes / volcanic embers / ash flakes / canyon streaks / brake sparks
   private readonly maxMotes: number;
@@ -299,6 +269,28 @@ export class AtmosphereVfx {
     this.shaftMesh.visible = false;
     this.shaftMesh.frustumCulled = false;
     this.root.add(this.shaftMesh);
+
+    // 1b. Angled twilight/window volumetric god-ray cone & thermal heat-haze plume
+    this.sunShaftGeo = new THREE.CylinderGeometry(0.9, 5.2, 18.0, 20, 1, true);
+    this.sunShaftGeo.translate(0, -9.0, 0);
+    this.sunShaftMat = createVolumetricGodRayMaterial({
+      colorTop: '#f5b878',
+      colorBottom: '#c96b38',
+      intensity: 0.22,
+      dustScale: 2.2,
+      scrollSpeed: 0.1,
+      depthShared,
+    });
+    this.sunShaftMesh = new THREE.Mesh(this.sunShaftGeo, this.sunShaftMat);
+    this.sunShaftMesh.visible = false;
+    this.sunShaftMesh.frustumCulled = false;
+    this.root.add(this.sunShaftMesh);
+
+    this.heatHazeMat = createHeatHazePlumeMaterial(depthShared);
+    this.heatHazeMesh = new THREE.Mesh(this.quadGeo, this.heatHazeMat);
+    this.heatHazeMesh.visible = false;
+    this.heatHazeMesh.frustumCulled = false;
+    this.root.add(this.heatHazeMesh);
 
     // 2. Ambient motes / embers / ash / canyon streaks / brake sparks InstancedMesh
     const moteGeo = this.quadGeo.clone();
@@ -409,6 +401,8 @@ export class AtmosphereVfx {
   public setDepthShared(depthShared: DepthSharedUniforms | null): void {
     bindDepthUniforms(this.lanternHaloMat, depthShared);
     bindDepthUniforms(this.shaftMat, depthShared);
+    bindDepthUniforms(this.sunShaftMat, depthShared);
+    bindDepthUniforms(this.heatHazeMat, depthShared);
     bindDepthUniforms(this.moteMat, depthShared);
     bindDepthUniforms(this.plumeMat, depthShared);
   }
@@ -477,6 +471,19 @@ export class AtmosphereVfx {
       }
       this.lanternHaloMesh.visible = true;
       this.shaftMesh.visible = true;
+      // Cool dusk moonlight shaft pouring diagonally from south farmhouse window
+      this.sunShaftMesh.visible = true;
+      this.sunShaftMesh.position.set(1.8, 3.4, -3.6);
+      this.sunShaftMesh.rotation.set(0.46, 0.0, 0.24);
+      this.sunShaftMesh.scale.set(0.32, 0.34, 0.32);
+      (this.sunShaftMat.uniforms.uColorTop.value as THREE.Color).set('#89a8d4');
+      (this.sunShaftMat.uniforms.uColorBottom.value as THREE.Color).set('#49638a');
+      this.sunShaftMat.uniforms.uIntensity.value = 0.18;
+      // Subtle hearth heat-haze shimmer near dining room stove/hearth
+      this.heatHazeMesh.visible = true;
+      this.heatHazeMesh.position.set(-4.2, 1.35, 1.8);
+      this.heatHazeMesh.scale.set(1.8, 2.2, 1.0);
+      this.heatHazeMat.uniforms.uIntensity.value = 0.12;
     } else if (this.mood === 'armored_train') {
       // Scene 2: Rushing exterior canyon dust streaks + faint dim interior dust motes
       const streakSplit = Math.floor(ambientCount * 0.65);
@@ -510,7 +517,16 @@ export class AtmosphereVfx {
         m.phase = rngRange(this.rng, 0, Math.PI * 2);
       }
       this.lanternHaloMesh.visible = true;
-      this.shaftMesh.visible = false;
+      this.shaftMesh.visible = true;
+      // Cool blue-steel volumetric shaft slicing in from armored slit window
+      this.sunShaftMesh.visible = true;
+      this.sunShaftMesh.position.set(1.2, 2.4, -1.9);
+      this.sunShaftMesh.rotation.set(0.75, 0.0, -0.18);
+      this.sunShaftMesh.scale.set(0.24, 0.24, 0.24);
+      (this.sunShaftMat.uniforms.uColorTop.value as THREE.Color).set('#84a4c8');
+      (this.sunShaftMat.uniforms.uColorBottom.value as THREE.Color).set('#3e5874');
+      this.sunShaftMat.uniforms.uIntensity.value = 0.16;
+      this.heatHazeMesh.visible = false;
     } else {
       // Scene 1B (canyon_rubble) & Scene 3 (garrison_yard): Rising volcanic embers + falling ash flakes + horizon smoke plumes
       const isRubble = this.mood === 'canyon_rubble';
@@ -576,6 +592,29 @@ export class AtmosphereVfx {
       this.plumeCursor = plumeCount;
       this.lanternHaloMesh.visible = false;
       this.shaftMesh.visible = false;
+
+      // Sweeping twilight canyon volumetric god-ray sunbeam shaft
+      this.sunShaftMesh.visible = true;
+      if (isRubble) {
+        this.sunShaftMesh.position.set(-14, 16, -18);
+        this.sunShaftMesh.rotation.set(0.38, 0.0, -0.44);
+        this.sunShaftMesh.scale.set(1.25, 1.35, 1.25);
+        (this.sunShaftMat.uniforms.uColorTop.value as THREE.Color).set('#f29c58');
+        (this.sunShaftMat.uniforms.uColorBottom.value as THREE.Color).set('#b84c28');
+        this.sunShaftMat.uniforms.uIntensity.value = 0.22;
+        this.heatHazeMesh.visible = true;
+        this.heatHazeMesh.position.set(-2.5, 1.4, -3.5);
+        this.heatHazeMesh.scale.set(3.2, 2.8, 1.0);
+        this.heatHazeMat.uniforms.uIntensity.value = 0.14;
+      } else {
+        this.sunShaftMesh.position.set(-22, 28, -26);
+        this.sunShaftMesh.rotation.set(0.34, 0.0, -0.38);
+        this.sunShaftMesh.scale.set(2.1, 2.2, 2.1);
+        (this.sunShaftMat.uniforms.uColorTop.value as THREE.Color).set('#ffd090');
+        (this.sunShaftMat.uniforms.uColorBottom.value as THREE.Color).set('#c97e48');
+        this.sunShaftMat.uniforms.uIntensity.value = 0.19;
+        this.heatHazeMesh.visible = false;
+      }
     }
   }
 
@@ -845,9 +884,25 @@ export class AtmosphereVfx {
       if (this.shaftMesh.visible) {
         this.shaftMesh.position.set(lx + swayX, ly + 0.1, lz);
         this.shaftMat.uniforms.uTime.value = this.elapsed;
-        this.shaftMat.uniforms.uIntensity.value = 0.28 * lanternFlicker;
+        this.shaftMat.uniforms.uIntensity.value =
+          (this.mood === 'armored_train' ? 0.22 : 0.28) * lanternFlicker;
         drawCalls += 1;
       }
+    }
+
+    // 2b. Volumetric twilight / window god-ray shaft & rising thermal heat-haze shimmer
+    if (this.sunShaftMesh.visible) {
+      this.sunShaftMat.uniforms.uTime.value = this.elapsed;
+      if (this.mood === 'armored_train') {
+        const pulse = 0.45 + 0.55 * Math.pow(Math.max(0.0001, Math.sin(this.elapsed * 4.8) * 0.5 + 0.5), 2.0);
+        this.sunShaftMat.uniforms.uIntensity.value = 0.17 * pulse;
+      }
+      drawCalls += 1;
+    }
+    if (this.heatHazeMesh.visible) {
+      this.heatHazeMesh.quaternion.copy(camera.quaternion);
+      this.heatHazeMat.uniforms.uTime.value = this.elapsed;
+      drawCalls += 1;
     }
 
     // 3. Train brake sparks when braking in Scene 1B or Scene 2
@@ -1098,6 +1153,9 @@ export class AtmosphereVfx {
     this.lanternHaloMat.dispose();
     this.shaftGeo.dispose();
     this.shaftMat.dispose();
+    this.sunShaftGeo.dispose();
+    this.sunShaftMat.dispose();
+    this.heatHazeMat.dispose();
     this.moteMesh.geometry.dispose();
     this.moteMat.dispose();
     this.plumeMesh.geometry.dispose();

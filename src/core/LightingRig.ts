@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { SceneEnvironmentId, Vec3 } from '../game/types';
+import { createAtmosphericSkyMaterial } from '../shaders/AtmosphericSkyShader';
 import type { EventBus, GameEventMap } from './EventBus';
 
 export type LightingPresetId = SceneEnvironmentId | 'frontier_storm';
@@ -17,6 +18,8 @@ export interface SceneAtmosphereSpec {
   sunDir: Vec3;
   useSkyTexture: boolean;
   skyTextureTint: string;
+  cloudDensity: number;
+  smogEmberGlow: number;
   keyColor: string;
   keyIntensity: number;
   keyPosition: Vec3;
@@ -54,6 +57,8 @@ const ATMOSPHERE_PRESETS: Record<LightingPresetId, SceneAtmosphereSpec> = {
     sunDir: { x: 0.15, y: 0.18, z: -0.95 },
     useSkyTexture: true,
     skyTextureTint: '#b89476',
+    cloudDensity: 0.58,
+    smogEmberGlow: 0.45,
     // Moonlight/dusk rim through WindowSouth
     keyColor: '#6a88b5',
     keyIntensity: 1.25,
@@ -93,6 +98,8 @@ const ATMOSPHERE_PRESETS: Record<LightingPresetId, SceneAtmosphereSpec> = {
     sunDir: { x: -0.52, y: 0.22, z: -0.82 },
     useSkyTexture: true,
     skyTextureTint: '#d6baa4',
+    cloudDensity: 0.78,
+    smogEmberGlow: 0.68,
     keyColor: '#e88246',
     keyIntensity: 2.6,
     keyPosition: { x: -38, y: 28, z: -48 },
@@ -131,6 +138,8 @@ const ATMOSPHERE_PRESETS: Record<LightingPresetId, SceneAtmosphereSpec> = {
     sunDir: { x: 0.0, y: 0.18, z: -0.98 },
     useSkyTexture: true,
     skyTextureTint: '#7a8a9e',
+    cloudDensity: 0.72,
+    smogEmberGlow: 0.36,
     // Cool steel slit-window shafts pulsing as cliffs streak past
     keyColor: '#4e6a85',
     keyIntensity: 1.35,
@@ -169,6 +178,8 @@ const ATMOSPHERE_PRESETS: Record<LightingPresetId, SceneAtmosphereSpec> = {
     sunDir: { x: -0.45, y: 0.42, z: -0.78 },
     useSkyTexture: true,
     skyTextureTint: '#f2e4d6',
+    cloudDensity: 0.62,
+    smogEmberGlow: 0.48,
     keyColor: '#f2b274',
     keyIntensity: 3.1,
     keyPosition: { x: -48, y: 62, z: -56 },
@@ -205,6 +216,8 @@ const ATMOSPHERE_PRESETS: Record<LightingPresetId, SceneAtmosphereSpec> = {
     sunDir: { x: 0.32, y: 0.46, z: -0.82 },
     useSkyTexture: true,
     skyTextureTint: '#5e7694',
+    cloudDensity: 0.88,
+    smogEmberGlow: 0.25,
     keyColor: '#7fa6d4',
     keyIntensity: 2.15,
     keyPosition: { x: 35, y: 55, z: -50 },
@@ -228,61 +241,12 @@ const ATMOSPHERE_PRESETS: Record<LightingPresetId, SceneAtmosphereSpec> = {
   },
 };
 
-const SKY_DOME_VERTEX = /* glsl */ `
-  varying vec3 vDir;
-  varying vec2 vUv;
-  void main() {
-    vDir = normalize(position + vec3(1e-5));
-    vUv = uv;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-  }
-`;
-
-const SKY_DOME_FRAGMENT = /* glsl */ `
-  uniform vec3 uTop;
-  uniform vec3 uHorizon;
-  uniform vec3 uGround;
-  uniform vec3 uSunColor;
-  uniform vec3 uSunDir;
-  uniform sampler2D uSkyMap;
-  uniform float uHasSkyMap;
-  uniform vec3 uSkyTint;
-  varying vec3 vDir;
-  varying vec2 vUv;
-
-  void main() {
-    vec3 dir = normalize(vDir + vec3(1e-5));
-    float up = clamp(dir.y, 0.0, 1.0);
-    float down = clamp(-dir.y, 0.0, 1.0);
-
-    vec3 grad = mix(uHorizon, uTop, pow(max(0.0001, up), 0.58));
-    grad = mix(grad, uGround, pow(max(0.0001, down), 0.52));
-
-    // Subtle painterly sun glow & atmospheric dusk band
-    vec3 sunN = normalize(uSunDir + vec3(1e-5));
-    float sunDot = clamp(dot(dir, sunN), 0.0, 1.0);
-    float sunHalo = pow(max(0.0001, sunDot), 9.0) * 0.28;
-    float sunDisc = pow(max(0.0001, sunDot), 420.0) * 0.95;
-    grad += uSunColor * (sunHalo + sunDisc);
-
-    if (uHasSkyMap > 0.5) {
-      // Equirectangular-like panorama wrap for 16:9 painted canyon sky
-      float u = fract(atan(dir.x, -dir.z) / 6.2831853 + 0.5);
-      float v = clamp(dir.y * 1.15 + 0.42, 0.02, 0.98);
-      vec3 texCol = texture2D(uSkyMap, vec2(u, v)).rgb * uSkyTint;
-      float blendMask = smoothstep(-0.18, 0.14, dir.y) * (1.0 - smoothstep(0.68, 0.96, dir.y));
-      grad = mix(grad, texCol + uSunColor * sunHalo * 0.45, blendMask * 0.78);
-    }
-
-    gl_FragColor = vec4(max(grad, vec3(0.0)), 1.0);
-  }
-`;
-
 export interface LightingRigOptions {
   scene: THREE.Scene;
   opaqueGroup: THREE.Group;
   shadowMapSize?: number;
   onExposureChange?: (exposure: number, envIntensity: number) => void;
+  onFogChange?: (fogColorHex: string, fogDensity: number) => void;
   bus?: EventBus<GameEventMap>;
 }
 
@@ -302,6 +266,7 @@ export class LightingRig {
 
   private readonly scene: THREE.Scene;
   private readonly onExposureChange?: (exposure: number, envIntensity: number) => void;
+  private readonly onFogChange?: (fogColorHex: string, fogDensity: number) => void;
   private readonly skyMaterial: THREE.ShaderMaterial;
   private skyTexture: THREE.Texture | null = null;
   private activePreset: SceneAtmosphereSpec = ATMOSPHERE_PRESETS.garrison_yard;
@@ -319,6 +284,7 @@ export class LightingRig {
     this.scene = options.scene;
     this.shadowMapSize = options.shadowMapSize ?? 2048;
     this.onExposureChange = options.onExposureChange;
+    this.onFogChange = options.onFogChange;
 
     this.root = new THREE.Group();
     this.root.name = 'LightingRigRoot';
@@ -358,23 +324,16 @@ export class LightingRig {
     this.flashLight.castShadow = false;
     this.root.add(this.flashLight);
 
-    // 6. Painterly Sky Dome (lives in opaqueGroup so depth pre-pass sees clear horizon)
-    this.skyMaterial = new THREE.ShaderMaterial({
-      side: THREE.BackSide,
-      depthWrite: false,
-      fog: false,
-      uniforms: {
-        uTop: { value: new THREE.Color('#314459') },
-        uHorizon: { value: new THREE.Color('#c48658') },
-        uGround: { value: new THREE.Color('#30251f') },
-        uSunColor: { value: new THREE.Color('#ffd49c') },
-        uSunDir: { value: new THREE.Vector3(-0.45, 0.42, -0.78).normalize() },
-        uSkyMap: { value: null },
-        uHasSkyMap: { value: 0 },
-        uSkyTint: { value: new THREE.Color('#f2e4d6') },
-      },
-      vertexShader: SKY_DOME_VERTEX,
-      fragmentShader: SKY_DOME_FRAGMENT,
+    // 6. Unreal-grade Rayleigh + Mie Atmospheric Twilight Sky Dome (lives in opaqueGroup)
+    this.skyMaterial = createAtmosphericSkyMaterial({
+      topColor: '#314459',
+      horizonColor: '#c48658',
+      groundColor: '#30251f',
+      sunColor: '#ffd49c',
+      sunDir: new THREE.Vector3(-0.45, 0.42, -0.78),
+      skyTint: '#f2e4d6',
+      cloudDensity: 0.62,
+      smogEmberGlow: 0.48,
     });
 
     const skyGeo = new THREE.SphereGeometry(420, 32, 18);
@@ -515,7 +474,10 @@ export class LightingRig {
       .normalize();
     (u.uSkyTint.value as THREE.Color).set(spec.skyTextureTint);
     u.uHasSkyMap.value = this.skyTexture && spec.useSkyTexture ? 1 : 0;
+    u.uCloudDensity.value = spec.cloudDensity;
+    u.uSmogEmberGlow.value = spec.smogEmberGlow;
 
+    this.onFogChange?.(spec.fogColor, spec.fogDensity);
     this.onExposureChange?.(spec.exposure, spec.envIntensity);
     return spec;
   }
@@ -547,7 +509,8 @@ export class LightingRig {
     const safeDt = Math.min(Math.max(dt, 0.0001), 0.05);
     const spec = this.activePreset;
 
-    // 1. Keep sky dome centered on camera
+    // 1. Keep sky dome centered on camera & advance procedural cloud drift
+    this.skyMaterial.uniforms.uTime.value = elapsed;
     if (cameraPos) {
       this.skyDome.position.set(cameraPos.x, cameraPos.y, cameraPos.z);
     }

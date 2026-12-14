@@ -3,6 +3,8 @@ import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { disposeObject3D } from '../core/DisposableRegistry';
+import { enhanceCharacterHierarchy } from '../shaders/CharacterMaterialEnhancer';
+import { enhanceIndustrialHierarchy } from '../shaders/IndustrialMetalEnhancer';
 import { MaterialLibrary } from './MaterialLibrary';
 
 export type ModelAssetId =
@@ -537,13 +539,40 @@ function buildFallbackModel(id: ModelAssetId, materials: MaterialLibrary): THREE
   }
 }
 
+const CHARACTER_MODEL_IDS = new Set<ModelAssetId>([
+  'kreepa',
+  'ahil',
+  'general',
+  'soldier',
+  'dad',
+  'mom',
+  'titan_runner',
+  'titan_colossus',
+]);
+
+function applyUnrealShadersForModel(root: THREE.Object3D, id: ModelAssetId): void {
+  if (CHARACTER_MODEL_IDS.has(id)) {
+    enhanceCharacterHierarchy(root);
+    // Also polish metallic buckles, rifles, blades, and iron chains on character rigs
+    enhanceIndustrialHierarchy(root, { detailStrength: 0.85, wetness: 0.7 });
+  } else {
+    enhanceIndustrialHierarchy(root, {
+      detailStrength: 1.0,
+      wetness: id === 'armored_train' || id === 'canyon_ruins' ? 1.05 : 0.75,
+      bounceColor: id === 'farmhouse_interior' || id === 'dining_feast_props' ? '#e8964c' : '#8ea8c4',
+      bounceStrength: 0.9,
+    });
+  }
+}
+
 /**
  * Cleans imported GLB meshes per ARCHITECTURE.md Section 5.1 & debug-playbook.md:
  * - Disables spurious black COLOR_0 vertexColors attributes
  * - Configures shadows & environment reflectance
  * - Sets texture anisotropy
+ * - Injects Unreal-grade SSS/cloth/hair/eye & anisotropic brass/wet-iron/stone shaders
  */
-function sanitizeImportedModel(root: THREE.Object3D, maxAnisotropy: number): void {
+function sanitizeImportedModel(root: THREE.Object3D, maxAnisotropy: number, id?: ModelAssetId): void {
   root.traverse((obj) => {
     if (!(obj instanceof THREE.Mesh)) return;
     obj.castShadow = true;
@@ -570,6 +599,10 @@ function sanitizeImportedModel(root: THREE.Object3D, maxAnisotropy: number): voi
       }
     }
   });
+
+  if (id) {
+    applyUnrealShadersForModel(root, id);
+  }
 }
 
 function indexNodesAndSockets(root: THREE.Object3D): {
@@ -660,7 +693,7 @@ export class AssetRegistry {
           }
           const group = new THREE.Group();
           group.name = `Model_${id}`;
-          sanitizeImportedModel(gltf.scene, this.maxAnisotropy);
+          sanitizeImportedModel(gltf.scene, this.maxAnisotropy, id);
           group.add(gltf.scene);
 
           const template: CachedTemplate = {
@@ -677,6 +710,7 @@ export class AssetRegistry {
         undefined,
         () => {
           const fallbackGroup = buildFallbackModel(id, this.materials);
+          applyUnrealShadersForModel(fallbackGroup, id);
           const template: CachedTemplate = {
             id,
             scene: fallbackGroup,
@@ -719,6 +753,7 @@ export class AssetRegistry {
       return this.instantiateFromTemplate(cached, options.cloneMaterials ?? false);
     }
     const fallbackGroup = buildFallbackModel(id, this.materials);
+    applyUnrealShadersForModel(fallbackGroup, id);
     const { nodes, sockets } = indexNodesAndSockets(fallbackGroup);
     return {
       id,
@@ -748,18 +783,21 @@ export class AssetRegistry {
     if (cloneMaterials) {
       cloned.traverse((obj) => {
         if (!(obj instanceof THREE.Mesh) || !obj.material) return;
-        if (Array.isArray(obj.material)) {
-          obj.material = obj.material.map((m) => {
-            const c = m.clone();
-            ownedMaterials.add(c);
-            return c;
-          });
-        } else {
-          const c = obj.material.clone();
+        const cloneOne = (m: THREE.Material): THREE.Material => {
+          const c = m.clone();
+          // Material.clone() copies userData flags but NOT onBeforeCompile hooks — clear flags so we re-attach cleanly
+          delete c.userData.__unrealCharacterEnhanced;
+          delete c.userData.__unrealIndustrialEnhanced;
           ownedMaterials.add(c);
-          obj.material = c;
+          return c;
+        };
+        if (Array.isArray(obj.material)) {
+          obj.material = obj.material.map(cloneOne);
+        } else {
+          obj.material = cloneOne(obj.material);
         }
       });
+      applyUnrealShadersForModel(cloned, template.id);
     }
 
     const { nodes, sockets } = indexNodesAndSockets(cloned);

@@ -1214,9 +1214,9 @@ export function stepHallwaySprint(input: HallwaySprintInput): HallwaySprintResul
   vel.x += (targetVx - vel.x) * factor;
   vel.z += (targetVz - vel.z) * factor;
 
-  // Crisp Spacebar vault/leap arc over low fallen beams (~1.3m peak height)
+  // Crisp Spacebar vault/leap arc over low fallen beams (~1.45m peak height)
   if (input.jumpPressed && pos.y <= 0.04) {
-    vel.y = 7.8;
+    vel.y = 8.2;
   }
   if (pos.y > 0 || vel.y > 0) {
     vel.y -= 23.0 * dt;
@@ -1253,52 +1253,53 @@ export function stepHallwaySprint(input: HallwaySprintInput): HallwaySprintResul
   }
 
   // Check fallen ceiling beam collisions:
-  // - Vaultable cleanly via Space jump (pos.y >= 0.42 clears the beam!)
-  // - Side-lane beams trigger a dramatic stumble + slide cleanly into the open dodge lane
-  // - Full-width beams shatter/vault forward on contact so soft-locking is 100% impossible!
+  // - Vaultable cleanly via Space jump (pos.y >= 0.36 clears the low beam!)
+  // - Side-lane beams trigger a dramatic wood-splinter stumble + smooth lateral slide into the open dodge lane
+  // - Full-width beams or repeated stumbles shatter/scramble forward so soft-locking is 100% impossible!
   const hitMargin = PLAYER_RADIUS * 0.65;
   for (let i = 0; i < input.obstacles.length; i++) {
     const beam = input.obstacles[i];
     if (!beam.fallen || beam.cleared) continue;
     const zGap = Math.abs(pos.z - beam.z);
     if (zGap < 0.68 && pos.x + hitMargin > beam.minX && pos.x - hitMargin < beam.maxX) {
-      if (pos.y >= 0.42) {
+      if (pos.y >= 0.36) {
         // Clean aerial vault right over the fallen timber!
         beam.cleared = true;
         continue;
       }
 
+      const wasAlreadyStumbling = input.stumbleTimer > 0.02;
       hitBeamId = beam.id;
-      stumbleTimer = 0.46;
+      stumbleTimer = 0.44;
 
       const rightGap = usableHalfW - beam.maxX;
       const leftGap = beam.minX - -usableHalfW;
       const hasRightLane = rightGap >= hitMargin * 0.85;
       const hasLeftLane = leftGap >= hitMargin * 0.85;
 
-      if (hasRightLane || hasLeftLane) {
-        // Deflect smoothly past the beam's edge into the open side dodge lane!
+      if ((hasRightLane || hasLeftLane) && !wasAlreadyStumbling) {
+        // Smooth lateral deflection/slide around the beam's edge into the open side dodge lane!
         const pushDir =
           hasRightLane && (!hasLeftLane || rightGap >= leftGap) ? 1 : -1;
         const safeEdgeX =
           pushDir > 0
             ? Math.min(usableHalfW, beam.maxX + hitMargin + 0.14)
             : Math.max(-usableHalfW, beam.minX - hitMargin - 0.14);
-        pos.x = clamp(
-          pushDir > 0 ? Math.max(pos.x + 0.65, safeEdgeX) : Math.min(pos.x - 0.65, safeEdgeX),
-          -usableHalfW,
-          usableHalfW,
-        );
-        vel.x = pushDir * 4.8;
-        // Brief recoil without pinning behind the beam
-        pos.z = Math.min(input.startZ, beam.z + 0.72);
-        vel.z = Math.max(vel.z, 1.2);
+        const targetX =
+          pushDir > 0
+            ? Math.min(safeEdgeX, pos.x + 0.48)
+            : Math.max(safeEdgeX, pos.x - 0.48);
+        pos.x = clamp(targetX, -usableHalfW, usableHalfW);
+        vel.x = pushDir * 7.2;
+        // Keep Kreepa sliding cleanly forward/around without pinning or wedging behind the timber
+        pos.z = Math.min(input.startZ, beam.z + 0.68);
+        vel.z = Math.min(vel.z, -2.2);
       } else {
-        // Defensive fallback if an obstacle spans wall-to-wall: shatter/scramble over it!
+        // Already stumbling or wall-to-wall beam: scramble/shatter over it so Kreepa NEVER wedges!
         beam.cleared = true;
-        vel.y = Math.max(vel.y, 4.4);
-        pos.y = Math.max(pos.y, 0.28);
-        vel.z = Math.min(vel.z, -3.6);
+        vel.y = Math.max(vel.y, 4.6);
+        pos.y = Math.max(pos.y, 0.32);
+        vel.z = Math.min(vel.z, -4.0);
       }
       break;
     }
